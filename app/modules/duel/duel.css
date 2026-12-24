@@ -1,5 +1,5 @@
 .duel { padding: 14px var(--side) 0; display: grid; gap: 14px; }
-.duel.is-loading .stage, .duel.is-loading .charts, .duel.is-loading .numbers { opacity: 0.45; }
+.duel.is-loading:not(.is-empty) :is(.panel-who, .panel-lap, .arena, .charts, .numbers) { opacity: 0.45; }
 
 .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .circuit { font-size: 26px; font-weight: 600; min-height: 48px; border-width: 0 0 2px; border-radius: 0; padding: 0 4px; }
@@ -22,6 +22,17 @@
 .panel-time { margin-left: auto; font-size: 20px; }
 .panel-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; }
 .panel-choice select { font-family: var(--figures); padding: 0 4px; }
+.panel-choice select:nth-child(n+3) { grid-column: 1 / -1; }
+.panel-status { display: grid; gap: 8px; justify-items: start; font-size: 14px; }
+.panel-status .button { min-height: 36px; }
+/* A saved lap is there at once, and the news would only flash. */
+.panel-status.is-late { animation: appear 0s 0.25s both; }
+@keyframes appear { from { visibility: hidden; } }
+.panel.is-closed .panel-choice select:disabled { display: none; }
+.panel-lap { display: grid; gap: 10px; }
+.panel.is-old .panel-lap { opacity: 0.45; transition: opacity 0.1s 0.25s; }
+.duel.is-empty :is(.panel-who, .panel-lap, .verdict, .car, .car-label) { visibility: hidden; }
+.duel.is-empty :is(.charts, .transport, .keys) { display: none; }
 .panel-facts { color: var(--soft); font-size: 13px; min-height: 2.9em; }
 .panel-notes { margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .panel-notes li { padding-left: 10px; border-left: 2px solid var(--text); margin-top: 6px; }
@@ -61,6 +72,7 @@
 .plot-now .mark:not(:first-child) { margin-left: 10px; }
 .grid { stroke: var(--rule); }
 .sector { stroke: var(--edge); }
+.corner { stroke: var(--rule); stroke-dasharray: 2 3; }
 .tick, .side-name { fill: var(--soft); font: 12px var(--figures); }
 .cursor { stroke: var(--text); stroke-width: 1.5; }
 .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -126,7 +138,7 @@
   .panel-who { flex-wrap: wrap; gap: 0 6px; }
   .panel-name { font-size: 20px; }
   .panel-time { margin: 0; font-size: 18px; }
-  .panel-choice { grid-template-columns: 1fr; }
+  .panel-choice { grid-template-columns: minmax(0, 1fr); }
   .live-speed { font-size: 40px; }
   .live-row { grid-template-columns: 1fr auto; }
   .live-row > :nth-child(3) { grid-column: 1 / -1; margin-bottom: 8px; }

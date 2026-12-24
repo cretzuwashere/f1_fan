@@ -8,7 +8,9 @@ import texts from './texts.js';
 
 const LEFT = 42;
 const RIGHT = 10;
-const HEIGHTS = { speed: 230, gap: 110, pedals: 112 };
+const HEIGHTS = { speed: 244, gap: 110, pedals: 112 };
+const CORNERS = 20; // the row above the speed that holds the numbers of the corners
+const CORNER_ROOM = 17; // two numbers closer than this become one, "4–6"
 const SIDES = ['a', 'b'];
 
 export function makeCharts({ t, onPlace, onPart }) {
@@ -51,7 +53,7 @@ export function makeCharts({ t, onPlace, onPart }) {
   plots.speed.dots.append(dot.a, dot.b);
   plots.gap.dots.append(dot.gap);
 
-  let laps = null; // { a, b, names: { a, b }, length }
+  let laps = null; // { a, b, names: { a, b }, length, corners }
   let part = 0; // 0 is the whole lap, 1 to 3 a sector
   let ends = [];
   let from = 0;
@@ -83,9 +85,27 @@ export function makeCharts({ t, onPlace, onPart }) {
     return path;
   }
 
-  function grid(plot, y, steps, format, bottom, withKm) {
+  const inView = () => (laps.corners || []).filter(({ s }) => s > from && s < to);
+
+  /** Corner numbers above the speed. Neighbours without room share one label. */
+  function cornerNames() {
+    const groups = [];
+    for (const { n, letter, s } of inView()) {
+      const last = groups[groups.length - 1];
+      const name = `${n}${letter || ''}`;
+      if (last && x(s) - last.to < CORNER_ROOM + (last.names.length > 1 ? 6 : 0)) {
+        last.names.push(name);
+        last.to = x(s);
+      } else groups.push({ names: [name], from: x(s), to: x(s) });
+    }
+    return groups.map((group) => svg('text', { class: 'tick', x: (group.from + group.to) / 2, y: 12, 'text-anchor': 'middle' },
+      group.names.length > 1 ? `${group.names[0]}–${group.names[group.names.length - 1]}` : group.names[0]));
+  }
+
+  function grid(plot, y, steps, format, bottom, withKm, top = 0) {
     const perKm = END / (laps.length / 1000);
     plot.back.replaceChildren(
+      ...inView().map(({ s }) => svg('line', { class: 'corner', x1: x(s), x2: x(s), y1: top, y2: bottom })),
       ...steps.flatMap((value) => [
         svg('line', { class: 'grid', x1: LEFT, x2: width - RIGHT, y1: y(value), y2: y(value) }),
         svg('text', { class: 'tick', x: LEFT - 7, y: y(value), dy: '0.33em', 'text-anchor': 'end' }, format(value)),
@@ -120,9 +140,11 @@ export function makeCharts({ t, onPlace, onPart }) {
     const low = Math.floor(Math.min(...all) / 50) * 50;
     const high = Math.max(...all) + 30; // room for a label above the fastest point
     const bottom = HEIGHTS.speed - 24;
-    const y = scaleY(low, high, 6, bottom);
+    const top = laps.corners?.length ? CORNERS : 0;
+    const y = scaleY(low, high, top + 6, bottom);
     scales.speed = y;
-    grid(plots.speed, y, ticks(low, high, 5), String, bottom, true);
+    grid(plots.speed, y, ticks(low, high, 5), String, bottom, true, top);
+    plots.speed.back.append(...cornerNames());
     /** The highest point of both lines near x, so that a label can clear them. */
     const highest = (at) => Math.min(...SIDES.flatMap((side) => Array.from(laps[side].s, (s, i) => (
       Math.abs(x(s) - at) < 45 && laps[side].v[i] != null ? y(laps[side].v[i]) : bottom))));
@@ -135,7 +157,7 @@ export function makeCharts({ t, onPlace, onPart }) {
       const clash = labels.some((label) => Math.abs(label.at - at) < 80);
       labels.push({
         at,
-        node: svg('text', { class: 'fade-label', x: at, y: clash ? y(fade.v1) + 22 : Math.max(12, highest(at) - 7), 'text-anchor': 'middle' },
+        node: svg('text', { class: 'fade-label', x: at, y: clash ? y(fade.v1) + 22 : Math.max(top + 12, highest(at) - 7), 'text-anchor': 'middle' },
           `${laps.names[side]}: −${Math.round(fade.v0 - fade.v1)}`),
       });
     }

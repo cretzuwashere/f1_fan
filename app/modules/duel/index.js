@@ -1,49 +1,73 @@
 // Duel: two laps on one track, raced against each other.
 import { h, mark, reducedMotion, setText, svg, useStyle } from '../../core/dom.js';
-import { fixed, km, lapTime, put } from '../../core/format.js';
+import { MissingData } from '../../core/data.js';
+import { fixed, km, lapTime, percent, put } from '../../core/format.js';
 import { END, clockAt, cursorAt, gapAt, placeAt, sectorEnds } from '../../core/lap.js';
 import { numberParam } from '../../core/route.js';
-import {
-  circuitList, defaultCircuit, lapNames, lapRef, lapsOf, parseLapRef, pickLap, pickSessions, sameDriver, teamMate,
-} from '../../core/sessions.js';
+import { circuitList, defaultCircuit, lapNames, teamMate } from '../../core/sessions.js';
 import { makeTrack } from '../../core/track.js';
 import { makeTrackView } from '../../core/trackview.js';
 import { makeCharts } from './charts.js';
+import { driversOf, lapRows, mainLap, parseRef, refOf, sameSession, sessionOf, sessionsAt } from './choices.js';
 import { numbersTable } from './numbers.js';
 import { makePanel } from './panel.js';
+import { makeSides } from './sides.js';
 import texts from './texts.js';
 
 const RATES = [0.5, 1, 2, 4];
 const ARROW = 50; // half a percent of the lap
+const SIDES = ['a', 'b'];
+const SINCE = 2023; // the first year with telemetry
+const FIGURE_SPACE = '\u2007';
 const short = (year) => `’${String(year).slice(-2)}`;
 
 async function mount(root, ctx) {
   const { t } = ctx;
-  const [index] = await Promise.all([ctx.data.index(), useStyle(new URL('./duel.css', import.meta.url))]);
+  const quiet = (promise) => promise.catch((error) => { console.warn(error); return null; });
+  const [index, calendar] = await Promise.all([
+    ctx.data.index(), quiet(ctx.data.calendar()), useStyle(new URL('./duel.css', import.meta.url)),
+  ]);
   const circuits = circuitList(index);
   const home = defaultCircuit(index);
   if (!home) throw new Error('data/index.json has no sessions');
 
+  // The calendars, by year. Those the site does not bring along are asked for in the background.
+  const seasons = new Map(Object.entries(calendar?.years || {}).map(([year, meetings]) => [Number(year), meetings]));
+  const thisYear = new Date().getUTCFullYear();
+
+  // Where we are, and what can be chosen there.
+  let circuit = null;
+  let line = null;
+  let sessions = [];
+  let states = new Map(); // session key -> 'bundled', 'saved' or 'absent'
+  let turn = 0;
+  const ready = { a: null, b: null }; // the newest lap of each side at this circuit
+
   // What is on screen. `clock` is the race time in seconds; the cursor follows from it.
-  let shown = null; // { circuit, a, b, names, sessionA, sessionB, lapsA, lapsB, length }
+  let shown = null; // { circuit, a, b, names, length }
   let clock = 0;
   let playing = false;
   let rate = 1;
   let part = 0;
-  let turn = 0;
-  const prepared = new Map(); // session id -> { file, laps }
 
   // ---- Page ----------------------------------------------------------------------------
 
   const circuitSelect = h('select', { id: 'duel-circuit', class: 'circuit figures', onchange: () => changeCircuit(circuitSelect.value) },
-    circuits.map((circuit) => h('option', { value: circuit.key }, circuit.name)));
+    circuits.map((entry) => h('option', { value: entry.key }, entry.name)));
   const presets = h('div', { class: 'presets', role: 'group', 'aria-label': t(texts.presets) });
   const notice = h('p', { class: 'notice', role: 'status' });
   const settled = h('p', { class: 'hidden', role: 'status' });
-  const panel = {
-    a: makePanel('a', { t, onYear: (year) => changeYear('a', year), onDriver: (driver) => changeDriver('a', driver), onPlace: jump }),
-    b: makePanel('b', { t, onYear: (year) => changeYear('b', year), onDriver: (driver) => changeDriver('b', driver), onPlace: jump }),
-  };
+  const panel = Object.fromEntries(SIDES.map((side) => [side, makePanel(side, {
+    t,
+    on: {
+      year: (year) => changeYear(side, year),
+      session: (key) => changeSession(side, key),
+      driver: (num) => change({ [side]: { key: sides.of(side).entry.key, num } }),
+      lap: (n) => change({ [side]: { key: sides.of(side).entry.key, num: sides.of(side).num, n } }),
+      place: jump,
+      action: () => act(side),
+    },
+  })]));
   const verdict = {
     who: h('span', { class: 'verdict-who' }), gap: h('strong', { class: 'figures' }), more: h('span', { class: 'verdict-more figures' }),
     markA: mark('a'), markB: mark('b'),
@@ -66,7 +90,7 @@ async function mount(root, ctx) {
   const smallGap = h('strong', { class: 'figures' });
   small.append(smallWho, smallGap);
 
-  const view = h('div', { class: 'duel' },
+  const view = h('div', { class: 'duel is-empty' },
     h('div', { class: 'choices' },
       h('label', { class: 'hidden', for: 'duel-circuit' }, t(texts.circuit)), circuitSelect, presets),
     notice, settled,
@@ -82,149 +106,367 @@ async function mount(root, ctx) {
     h('p', { class: 'keys' }, t(texts.keys)));
   root.append(view);
 
-  // ---- Loading laps ---------------------------------------------------------------------
-
-  async function session(entry) {
-    if (!prepared.has(entry.id)) {
-      const file = await ctx.data.session(entry.id);
-      prepared.set(entry.id, { file, laps: lapsOf(file) });
-    }
-    return prepared.get(entry.id);
-  }
-
-  /** Shows the laps that `params` asks for, or the nearest thing that exists. */
-  async function apply(params, { place = null, restart = false } = {}) {
-    turn += 1;
-    const mine = turn;
-    view.classList.add('is-loading');
-    try {
-      const circuit = circuits.find((entry) => entry.key === params.circuit) || home;
-      const refs = { a: parseLapRef(params.a), b: parseLapRef(params.b) };
-      const sessions = pickSessions(circuit, refs.a, refs.b);
-      const [sessionA, sessionB, line] = await Promise.all([session(sessions.a), session(sessions.b), ctx.data.circuit(circuit.key)]);
-      if (mine !== turn) return;
-      if (!sessionA.laps.length || !sessionB.laps.length) throw new Error(`no laps at ${circuit.name}`);
-
-      const a = pickLap(sessionA.laps, sessions.a.year === refs.a?.year ? refs.a : null);
-      const b = pickLap(sessionB.laps, sessions.b.year === refs.b?.year ? refs.b : null, a);
-      const [nameA, nameB] = lapNames(a, b);
-      const newTrack = shown?.circuit !== circuit;
-      shown = {
-        circuit, a, b, names: { a: nameA, b: nameB }, length: line.length,
-        sessions, laps: { a: sessionA.laps, b: sessionB.laps },
-      };
-      const wrong = (params.circuit && params.circuit !== circuit.key)
-        || (params.a && params.a !== lapRef(a)) || (params.b && params.b !== lapRef(b));
-      say(wrong ? t(texts.notFound) : '');
-
-      circuitSelect.value = circuit.key;
-      panel.a.setChoices(circuit.sessions, sessions.a, sessionA.laps, a);
-      panel.b.setChoices(circuit.sessions, sessions.b, sessionB.laps, b);
-      panel.a.setLap(a, nameA, sessionA.file, line.length);
-      panel.b.setLap(b, nameB, sessionB.file, line.length);
-      drawPresets();
-      drawTrack(line, newTrack);
-      charts.setLaps({ a, b, names: shown.names, length: line.length });
-      numbers.replaceChildren(numbersTable(t, a, b, shown.names));
-
-      ctx.setParams({ circuit: circuit.key, a: lapRef(a), b: lapRef(b), part: part || null });
-      if (restart) {
-        clock = clockAt(a, b, charts.limits()[0]);
-        ctx.setParams({ at: null });
-        if (reducedMotion()) pause();
-        else play();
-      } else {
-        clock = clockAt(a, b, place ?? 0);
-      }
-      show();
-    } catch (error) {
-      if (mine !== turn) return;
-      console.error(error);
-      // The first load has nothing to fall back on, so the shell shows the problem.
-      if (!shown) throw error;
-      // The pickers go back to what is really on screen.
-      circuitSelect.value = shown.circuit.key;
-      for (const side of ['a', 'b']) panel[side].setChoices(shown.circuit.sessions, shown.sessions[side], shown.laps[side], shown[side]);
-      say(t(texts.failed));
-    } finally {
-      if (mine === turn) view.classList.remove('is-loading');
-    }
-  }
-
   function say(text) { setText(notice, text); }
-
-  function drawTrack(line, newTrack) {
-    if (newTrack) track.setTrack(makeTrack(line));
-    track.root.setAttribute('aria-label', put(t(texts.map), { name: shown.circuit.name }));
-    track.setNames(shown.names.a, shown.names.b);
-    track.setBands(['a', 'b'].flatMap((side) => (shown[side].key?.fades || []).map((fade) => ({ side, s0: fade.s0, s1: fade.s1 }))));
-    const ends = sectorEnds(shown.a).length ? sectorEnds(shown.a) : sectorEnds(shown.b);
-    track.setMarks([{ s: 0, line: true }, ...ends.map((s, i) => ({ s, text: `S${i + 2}` }))]);
-  }
 
   // ---- Choices --------------------------------------------------------------------------
 
-  const params = (patch) => ({ circuit: shown.circuit.key, a: lapRef(shown.a), b: lapRef(shown.b), ...patch });
-  // Changing a lap keeps the corner you are looking at. That is the point of comparing.
-  const change = (patch) => apply(params(patch), { place: cursor() });
+  const sides = makeSides({ data: ctx.data, changed: drawSide });
+  let underWay;
+  const asking = new Promise((resolve) => { underWay = resolve; });
 
-  function changeCircuit(key) { apply(params({ circuit: key }), { restart: true }); }
-  function changeDriver(side, driver) { change({ [side]: `${shown.sessions[side].year}-${driver}` }); }
+  const typeName = (type) => t(texts.types[type] || {}) || type;
 
-  async function changeYear(side, year) {
-    const entry = shown.circuit.sessions.find((candidate) => candidate.year === year);
-    const before = shown;
-    try {
-      const { laps } = await session(entry);
-      if (shown !== before) return;
-      const same = sameDriver(laps, shown[side]);
-      await change({ [side]: lapRef(same || laps[0]) });
-      if (!same) say(put(t(texts.noOther), { name: before[side].code, year }));
-    } catch {
-      say(t(texts.failed));
-      panel[side].setChoices(shown.circuit.sessions, shown.sessions[side], shown.laps[side], shown[side]);
+  function sessionName(entry) {
+    // Testing has several days, and they all have the same name.
+    const twins = sessions.filter((other) => other.year === entry.year && other.type === entry.type).length > 1;
+    const day = new Date(entry.date).toLocaleDateString(ctx.lang, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const name = twins ? `${typeName(entry.type)}, ${day}` : typeName(entry.type);
+    return states.get(entry.key) === 'absent' && !entry.id ? put(t(texts.absent), { name }) : name;
+  }
+
+  const tyreText = (compound, age, words) => {
+    const name = compound && compound.toLowerCase();
+    return name && (age == null ? name : put(words(age), { name, n: age }));
+  };
+
+  /** "45 · 1:27.100 · hard (22) · yellow flag" */
+  const lapText = (row) => [
+    String(row.n).padStart(2, FIGURE_SPACE), lapTime(row.time), tyreText(row.compound, row.age, () => '{name} ({n})'),
+    ...row.marks.map((name) => t(texts.marks[name])),
+  ].filter(Boolean).join(' · ');
+
+  function driverOptions({ official = [], timing, entry }) {
+    const name = (pos, code, seconds) => `P${pos ?? '–'} ${code} ${lapTime(seconds)}`;
+    if (!timing) return official.map((lap) => ({ value: lap.driver, text: name(lap.pos, lap.code, lap.time) }));
+    const from = new Set(driversOf(timing).map((driver) => driver.num));
+    return [
+      ...official.filter((lap) => !from.has(lap.driver)).map((lap) => ({ value: lap.driver, text: name(lap.pos, lap.code, lap.time) })),
+      ...driversOf(timing).map((driver) => {
+        const best = mainLap(driver, entry.type);
+        return { value: driver.num, text: name(driver.pos, driver.code, lapRows(driver).find((row) => row.n === best)?.time) };
+      }),
+    ];
+  }
+
+  function lapGroups({ official = [], timing, entry }, num) {
+    const lap = official.find((one) => one.driver === num);
+    const driver = timing?.drivers.find((one) => one.num === num);
+    const rows = driver ? lapRows(driver) : [];
+    const main = lap?.lap ?? (driver ? mainLap(driver, entry.type) : null);
+    const first = rows.find((row) => row.n === main)
+      || (lap && { n: lap.lap, time: lap.time, compound: lap.compound, age: lap.tyreAge, marks: lap.yellow ? ['yellow'] : [], usable: true });
+    const label = ['Q', 'SQ'].includes(entry.type) ? texts.official : texts.fastest;
+    const option = (row) => ({ value: row.n, text: lapText(row), disabled: !row.usable });
+    return [
+      { label: t(label), options: first ? [option(first)] : [] },
+      { label: t(texts.allLaps), options: rows.map(option) },
+    ];
+  }
+
+  function statusOf(side) {
+    const { status, progress, model, n, num, error } = sides.of(side);
+    const working = (text) => (progress?.wait > 1 ? put(t(texts.wait), { text, s: progress.wait }) : `${text}…`);
+    if (status === 'loading') {
+      return { text: working(put(t(texts.loadingSession), { done: progress?.done ?? 0, total: progress?.total || '…' })) };
+    }
+    if (status === 'busy') return {};
+    if (status === 'asking') {
+      const name = model.timing.drivers.find((one) => one.num === num).code;
+      return { late: true, text: working(put(t(texts.loadingLap), { n, name })) };
+    }
+    if (status === 'absent') return { text: t(error ? texts.notLoaded : texts.notHere), button: t(error ? texts.retry : texts.loadSession) };
+    if (status === 'empty') return { text: t(texts.noLaps) };
+    if (status === 'silent') return { text: t(texts.noTelemetry) };
+    if (status === 'failed') return { text: t(texts.notLoaded), button: t(texts.retry) };
+    // The official laps are there without the session, the others are not.
+    if (model && !model.timing && states.get(model.entry.key) === 'absent') {
+      return { text: error ? t(texts.notLoaded) : '', button: t(texts.loadLaps) };
+    }
+    return {};
+  }
+
+  function drawSide(side) {
+    const own = sides.of(side);
+    if (own.status === 'asking') underWay();
+    panel[side].setStatus({
+      ...statusOf(side), old: own.status !== 'ok', closed: own.num === null && ['absent', 'loading', 'empty'].includes(own.status),
+    });
+    if (!own.entry) return;
+    const { year, key } = own.entry;
+    const model = own.model || { entry: own.entry };
+    const years = [...new Set(sessions.map((entry) => entry.year))];
+    panel[side].setChoices({
+      years: { value: year, options: years.map((value) => ({ value, text: String(value) })) },
+      sessions: {
+        value: key,
+        options: sessions.filter((entry) => entry.year === year).map((entry) => ({ value: entry.key, text: sessionName(entry) })),
+      },
+      drivers: { value: own.num, options: own.num === null ? [] : driverOptions(model) },
+      laps: { value: own.n, groups: own.num === null ? [] : lapGroups(model, own.num) },
+    });
+  }
+
+  /** The button in a panel: load the session, or try again. */
+  async function act(side) {
+    const { status, entry, ref } = sides.of(side);
+    if (status === 'failed') { choose({ [side]: ref }); return; }
+    if (await sides.load(side)) await arrived(entry.key);
+  }
+
+  /** A session came to this device, or left it. */
+  async function arrived(key) {
+    // Without a key it is the calendar of this year that is newer now.
+    if (key === null) { await learn(thisYear); listSessions(); }
+    await drawStates();
+    if (key === null || states.get(key) === 'absent') return;
+    const waiting = SIDES.filter((side) => sides.of(side).status === 'absent' && sides.of(side).entry?.key === key);
+    for (const side of SIDES) sides.complete(side);
+    if (waiting.length) await choose(Object.fromEntries(waiting.map((side) => [side, sides.of(side).ref])));
+  }
+
+  async function drawStates() {
+    const here = sessions;
+    const found = await Promise.all(here.map((entry) => quiet(ctx.data.state(entry.key))));
+    if (sessions !== here) return;
+    states = new Map(here.map((entry, i) => [entry.key, found[i] ?? 'absent']));
+    for (const side of SIDES) drawSide(side);
+    if (shown?.circuit === circuit) drawPresets();
+  }
+
+  /**
+   * Shows other laps as soon as they are there; until then the old ones stay and go on racing.
+   * `missing` gives the text for a lap that does not exist.
+   */
+  async function choose(refs, { missing = () => '', ...how } = {}) {
+    say('');
+    const mine = turn;
+    const found = await sides.get(refs);
+    if (mine !== turn) return;
+    const { error } = Object.keys(refs).map((side) => sides.of(side)).find((own) => own.status === 'failed') || {};
+    // The first page has nothing to fall back on, so the shell shows the problem.
+    if (error instanceof MissingData && !shown) throw error;
+    for (const [side, { lap }] of Object.entries(found)) ready[side] = lap;
+    if (!ready.a || !ready.b) {
+      // The laps of the circuit before have no place on this one.
+      if (shown && shown.circuit !== circuit) clear();
+      return;
+    }
+    if (!Object.keys(found).length) return;
+    present(how);
+    const inexact = Object.keys(found).find((side) => !found[side].exact);
+    if (inexact) say(missing(inexact));
+    for (const side of SIDES) sides.complete(side);
+  }
+
+  const change = (refs, how) => choose(refs, how).catch((error) => { console.error(error); say(t(texts.failed)); });
+
+  async function learn(year) {
+    const meetings = await quiet(ctx.data.year(year));
+    if (meetings?.length) seasons.set(year, meetings);
+  }
+
+  /** All sessions at this circuit, of the years that are known by now. */
+  function listSessions() {
+    sessions = sessionsAt(circuit.key, index, { years: Object.fromEntries(seasons) });
+    sides.setSessions(sessions);
+  }
+
+  async function learnOtherYears() {
+    const others = [];
+    for (let year = thisYear; year >= SINCE; year -= 1) if (!seasons.has(year)) others.push(year);
+    // The newest first, and each one is shown as soon as it is there.
+    for (const year of others) {
+      await learn(year);
+      if (left) return;
+      if (circuit && seasons.has(year)) { listSessions(); await drawStates(); }
     }
   }
 
+  /** Goes to a circuit: its line, its sessions. */
+  async function enter(next) {
+    turn += 1;
+    const mine = turn;
+    if (circuit === next) return true;
+    view.classList.add('is-loading');
+    const nextLine = await ctx.data.circuit(next.key);
+    if (mine !== turn) return false;
+    circuit = next;
+    line = nextLine;
+    listSessions();
+    states = new Map();
+    ready.a = null;
+    ready.b = null;
+    circuitSelect.value = next.key;
+    if (!shown) drawTrack();
+    drawStates();
+    return true;
+  }
+
+  /** The laps a link asks for, else last year's pole against this one's. */
+  function refsFrom(asked) {
+    const official = sessions.filter((entry) => entry.id);
+    const entryB = sessionOf(sessions, asked.b) || official[0];
+    const entryA = sessionOf(sessions, asked.a) || official.find((entry) => entry.year < entryB.year) || entryB;
+    const a = sessionOf(sessions, asked.a) ? asked.a : { key: entryA.key, not: entryA === entryB ? asked.b?.num : undefined };
+    const b = sessionOf(sessions, asked.b) ? asked.b
+      : { key: entryB.key, not: a.num, nth: entryA === entryB && a.num === undefined ? 1 : 0 };
+    return { a, b };
+  }
+
+  async function changeCircuit(key) {
+    const next = circuits.find((entry) => entry.key === key);
+    const keep = (side) => (shown ? { year: shown[side].year, code: shown[side].code } : null);
+    const asked = { a: keep('a'), b: keep('b') };
+    try {
+      if (await enter(next)) await choose(refsFrom(asked), { restart: true });
+    } catch (error) {
+      console.error(error);
+      // The list goes back to what is really on screen.
+      if (circuit) circuitSelect.value = circuit.key;
+      view.classList.remove('is-loading');
+      say(t(texts.failed));
+    }
+  }
+
+  const codeOf = (side) => {
+    const { model, num } = sides.of(side);
+    return [...(model?.official || []), ...(model?.timing?.drivers || [])]
+      .find((one) => (one.driver ?? one.num) === num)?.code ?? shown?.[side].code;
+  };
+
+  function changeYear(side, year) {
+    const entry = sameSession(sessions, year, sides.of(side).entry?.type);
+    const name = codeOf(side);
+    change({ [side]: { key: entry.key, code: name } }, { missing: () => put(t(texts.noOther), { name, year }) });
+  }
+
+  function changeSession(side, key) {
+    const name = codeOf(side);
+    change({ [side]: { key, code: name } }, { missing: () => put(t(texts.noOtherHere), { name }) });
+  }
+
   function drawPresets() {
-    const { circuit, sessions, laps, a, b } = shown;
+    const { a, b } = shown;
+    const list = [];
+    const add = (text, first, second) => first && second && list.push({ text, refs: { a: first, b: second } });
     const [newest, older] = circuit.sessions;
     const words = older ? { a: short(older.year), b: short(newest.year) } : {};
-    const list = [];
-    const add = (text, pair) => pair && list.push({ text, pair });
-    if (older) add(put(t(texts.poles), words), [`${older.year}-${older.pole?.driver}`, `${newest.year}-${newest.pole?.driver}`]);
-    if (laps.b.length > 1) add(put(t(texts.topTwo), { b: short(sessions.b.year) }), [lapRef(laps.b[0]), lapRef(laps.b[1])]);
-    const mate = teamMate(laps.b, b);
-    add(t(texts.mates), mate && [b, mate].sort((p, q) => (p.pos ?? 99) - (q.pos ?? 99)).map(lapRef));
-    const buttons = list.map(({ text, pair }) => h('button', {
+    const key = (entry) => String(entry.openf1);
+
+    if (older) add(put(t(texts.poles), words), { key: key(older), num: older.pole?.driver }, { key: key(newest), num: newest.pole?.driver });
+    const grid = circuit.sessions.find((entry) => entry.year === b.year);
+    if (grid?.laps > 1) add(put(t(texts.topTwo), { b: short(b.year) }), { key: key(grid) }, { key: key(grid), nth: 1 });
+
+    const model = sides.known({ key: b.openf1 });
+    const names = model?.official.length ? model.official : driversOf(model?.timing).map((driver) => ({ ...driver, driver: driver.num }));
+    const mate = teamMate(names, b);
+    const pair = mate && [{ pos: b.pos, ref: { key: b.openf1, num: b.driver, n: b.lap } }, { pos: mate.pos, ref: { key: b.openf1, num: mate.driver } }]
+      .sort((p, q) => (p.pos ?? 99) - (q.pos ?? 99));
+    if (pair) add(t(texts.mates), pair[0].ref, pair[1].ref);
+    if (older) add(put(t(texts.sameDriver), words), { key: key(older), code: b.code }, { key: key(newest), code: b.code });
+
+    const races = sessions.filter((entry) => entry.type === 'R');
+    const [race, before] = races;
+    if (before) add(put(t(texts.raceLaps), { a: short(before.year), b: short(race.year) }), { key: before.key, rank: 0 }, { key: race.key, rank: 0 });
+    const own = races.find((entry) => entry.year === b.year);
+    if (own) add(put(t(texts.raceTwo), { b: short(own.year) }), { key: own.key, rank: 0 }, { key: own.key, rank: 1 });
+    if (own && grid) add(put(t(texts.grids), { name: b.code }), { key: key(grid), code: b.code }, { key: own.key, code: b.code });
+
+    const buttons = list.map(({ text, refs }) => h('button', {
       type: 'button', class: 'button',
-      'aria-pressed': String(pair[0] === lapRef(a) && pair[1] === lapRef(b)),
-      onclick: () => change({ a: pair[0], b: pair[1] }),
+      'aria-pressed': String(sides.resolve(refs.a) === refOf(a) && sides.resolve(refs.b) === refOf(b)),
+      onclick: () => change(refs, { missing: (side) => put(t(texts.noOther), { name: refs[side].code, year: sides.of(side).entry.year }) }),
     }, text));
-    if (older) {
-      buttons.push(h('button', {
-        type: 'button', class: 'button',
-        'aria-pressed': String(a.code === b.code && a.year === older.year && b.year === newest.year),
-        onclick: () => compareYears(older, newest),
-      }, put(t(texts.sameDriver), words)));
-    }
     const focused = [...presets.children].indexOf(document.activeElement);
     presets.replaceChildren(...buttons);
     if (focused >= 0) presets.children[focused]?.focus();
   }
 
-  /** The driver of lap B in both years. Whether he has a lap in both is known only now. */
-  async function compareYears(older, newest) {
-    const who = shown.b;
-    try {
-      const [first, second] = await Promise.all([session(older), session(newest)]);
-      const pair = [sameDriver(first.laps, who), sameDriver(second.laps, who)];
-      const gone = pair.indexOf(null);
-      if (gone >= 0) say(put(t(texts.noOther), { name: who.code, year: [older, newest][gone].year }));
-      else await change({ a: lapRef(pair[0]), b: lapRef(pair[1]) });
-    } catch {
-      say(t(texts.failed));
+  // ---- Showing a pair -------------------------------------------------------------------
+
+  /** An empty track, until there are two laps for it. */
+  function clear() {
+    playing = false;
+    cancelAnimationFrame(frame);
+    drawPlay();
+    shown = null;
+    view.classList.remove('is-loading');
+    view.classList.add('is-empty');
+    track.setBands([]);
+    track.setMarks([]);
+    presets.replaceChildren();
+    numbers.replaceChildren();
+    drawTrack();
+  }
+
+  function present({ place = null, restart = false } = {}) {
+    const { a, b } = ready;
+    const newTrack = shown?.circuit !== circuit;
+    // Changing a lap keeps the corner you are looking at. That is the point of comparing.
+    const s = place ?? (shown && !newTrack ? cursor() : 0);
+    const [nameA, nameB] = lapNames(a, b);
+    shown = { circuit, a, b, names: { a: nameA, b: nameB }, length: line.length };
+    view.classList.remove('is-loading', 'is-empty');
+
+    for (const side of SIDES) panel[side].setLap(shown[side], describe(shown[side], shown.names[side]));
+    if (newTrack) drawTrack();
+    drawPair();
+    drawPresets();
+    charts.setLaps({ a, b, names: shown.names, length: line.length, corners: line.corners });
+    numbers.replaceChildren(numbersTable(t, a, b, shown.names));
+
+    ctx.setParams({ circuit: circuit.key, a: refOf(a), b: refOf(b), part: part || null });
+    if (restart) {
+      clock = clockAt(a, b, charts.limits()[0]);
+      ctx.setParams({ at: null });
+      if (reducedMotion()) pause();
+      else play();
+    } else {
+      clock = clockAt(a, b, s);
     }
+    show();
+  }
+
+  /** What the panel says about a lap besides the numbers. */
+  function describe(lap, label) {
+    const model = sides.known({ key: lap.openf1 });
+    const driver = model?.timing?.drivers.find((one) => one.num === lap.driver);
+    const row = driver && lapRows(driver).find((one) => one.n === lap.lap);
+    const marks = row?.marks || [];
+    const official = model?.official.some((one) => one.driver === lap.driver && one.lap === lap.lap);
+    const session = lap.phase || `${typeName(lap.type)}, ${put(t(texts.lapNumber), { n: lap.lap })}`;
+    const tyre = tyreText(lap.compound, lap.tyreAge, (age) => t([texts.newTyre, texts.oneLapTyre][age] || texts.tyre));
+    return {
+      label,
+      length: line.length,
+      about: [lap.name, lap.team, session, tyre],
+      remarks: [
+        official ? model.file.weather?.rain && t(texts.rain) : rained(model?.timing, driver, lap) && t(texts.rainLap),
+        lap.yellow && !marks.includes('red') && t(texts.yellow),
+        ...marks.map((name) => texts.remarks[name] && t(texts.remarks[name])),
+        lap.lost >= 0.05 && put(t(texts.lost), { p: percent(lap.lost) }),
+      ],
+    };
+  }
+
+  function rained(timing, driver, lap) {
+    const { at = [], rain = [] } = timing?.weather || {};
+    const start = driver?.lap.at[driver.lap.n.indexOf(lap.lap)];
+    // The weather comes once a minute.
+    return start != null && at.some((moment, i) => rain[i] && moment > start - 60 && moment < start + lap.time + 60);
+  }
+
+  function drawTrack() {
+    track.setTrack(makeTrack(line));
+    track.setCorners(line.corners);
+    track.root.setAttribute('aria-label', put(t(texts.map), { name: circuit.name }));
+  }
+
+  function drawPair() {
+    track.setNames(shown.names.a, shown.names.b);
+    track.setBands(SIDES.flatMap((side) => (shown[side].key?.fades || []).map((fade) => ({ side, s0: fade.s0, s1: fade.s1 }))));
+    const ends = sectorEnds(shown.a).length ? sectorEnds(shown.a) : sectorEnds(shown.b);
+    track.setMarks([{ s: 0, line: true }, ...ends.map((s, i) => ({ s, text: `S${i + 2}` }))]);
   }
 
   function changePart(next) {
@@ -278,6 +520,7 @@ async function mount(root, ctx) {
   }
 
   function go(s) {
+    if (!shown) return;
     clock = clockAt(shown.a, shown.b, s);
     if (!playing) saveSoon();
     show();
@@ -330,8 +573,9 @@ async function mount(root, ctx) {
 
   // While a finger holds the cars the race waits, then goes on from the new place.
   function hold() { held = true; }
-  function release() { held = false; last = performance.now(); if (!playing) saveSoon(); }
+  function release() { held = false; last = performance.now(); if (!playing && shown) saveSoon(); }
   function point(s, event) {
+    if (!shown) return;
     if (s === null) { release(); return; }
     if (event?.type !== 'pointermove' || event.buttons) hold();
     go(s);
@@ -361,36 +605,76 @@ async function mount(root, ctx) {
     }
   }
   document.addEventListener('keydown', onKey);
+  const unhear = ctx.data.onChange((key) => { arrived(key).catch(console.error); });
 
+  let left = false;
   function unmount() {
+    left = true;
     turn += 1;
     playing = false;
     cancelAnimationFrame(frame);
     clearTimeout(saving);
     document.removeEventListener('keydown', onKey);
+    unhear();
+    sides.stop();
     track.destroy();
     charts.destroy();
   }
 
   // ---- Start ----------------------------------------------------------------------------
 
-  function follow(next) {
+  /** The circuit of a link that only names sessions. */
+  async function circuitOf(asked) {
+    for (const ref of [asked.a, asked.b]) {
+      const place = ref?.key && await quiet(ctx.data.find(ref.key));
+      const found = place && circuits.find((entry) => entry.key === String(place.meeting.circuit));
+      if (found) return found;
+    }
+    return null;
+  }
+
+  async function follow(next) {
     const at = numberParam(next.at, 0, END);
     part = numberParam(next.part, 0, 3) ?? 0;
     if (!Number.isInteger(part)) part = 0;
     if (playing) { playing = false; cancelAnimationFrame(frame); drawPlay(); }
     charts.setPart(part);
-    return apply(next, at === null ? { restart: true } : { place: at });
+    const asked = { a: parseRef(next.a), b: parseRef(next.b) };
+    const wanted = next.circuit ? circuits.find((entry) => entry.key === next.circuit) : await circuitOf(asked);
+    if (!(await enter(wanted || home))) return;
+    const mine = turn;
+    // A link can name a session of a year whose calendar is not here yet.
+    for (const ref of [asked.a, asked.b]) {
+      if (!ref?.key || sessionOf(sessions, ref)) continue;
+      const place = await quiet(ctx.data.find(ref.key));
+      if (mine !== turn) return;
+      if (place) { seasons.set(place.year, await ctx.data.year(place.year)); listSessions(); drawStates(); }
+    }
+    if (mine !== turn) return;
+    const refs = refsFrom(asked);
+    const wrong = (next.circuit && !wanted) || SIDES.some((side) => next[side] && refs[side] !== asked[side]);
+    await choose(refs, { ...(at === null ? { restart: true } : { place: at }), missing: () => t(texts.notFound) });
+    if (wrong) say(t(texts.notFound));
+  }
+
+  function failed(error) {
+    console.error(error);
+    view.classList.remove('is-loading');
+    say(t(texts.failed));
   }
 
   drawPlay();
   try {
-    await follow(ctx.params);
+    // A lap that has to be fetched may take a minute, and the page is of use before that.
+    const first = follow(ctx.params);
+    await Promise.race([first, asking]);
+    first.catch(failed);
   } catch (error) {
     unmount();
     throw error;
   }
-  return { update: follow, unmount };
+  learnOtherYears().catch(console.error);
+  return { update: (next) => follow(next).catch(failed), unmount };
 }
 
 export default {

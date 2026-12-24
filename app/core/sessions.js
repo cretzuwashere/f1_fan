@@ -58,10 +58,21 @@ export const sameDriver = (laps, lap) => laps.find((other) => other.code === lap
 export const teamMate = (laps, lap) =>
   laps.find((other) => other.team === lap?.team && other.driver !== lap?.driver) || null;
 
-/** Short names that stay different when the driver or the year is the same. */
+/** The tyres of a lap from the stints of a driver: { compound, age }, null when unknown. */
+export function tyreOf(driver, n) {
+  const stint = (driver.stints || []).find(({ from, to }) => from <= n && n <= (to ?? n));
+  return { compound: stint?.compound ?? null, age: stint?.age == null ? null : stint.age + n - stint.from };
+}
+
+/**
+ * Short names that stay different when the driver or the year is the same. `type` is the kind
+ * of session (Q, R, FP1), for laps that carry it.
+ */
 export function lapNames(a, b) {
   const year = (lap) => ` ’${String(lap.year).slice(-2)}`;
   if (a.year !== b.year) return [a.code + year(a), b.code + year(b)];
   if (a.code !== b.code) return [a.code, b.code];
+  if (a.type !== b.type) return [`${a.code} ${a.type}`, `${b.code} ${b.type}`];
+  if (a.type && a.lap !== b.lap) return [`${a.code} L${a.lap}`, `${b.code} L${b.lap}`];
   return [`${a.code} A`, `${b.code} B`];
 }

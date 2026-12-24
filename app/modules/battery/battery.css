@@ -11,7 +11,10 @@
 
 .filters { display: flex; flex-wrap: wrap; gap: 10px 20px; }
 
-/* Season: last year's circle, this year's diamond, and the change between them */
+.years { display: inline-flex; align-items: center; gap: 8px; }
+.years select { font-family: var(--figures); }
+
+/* Season: the older year's circle, the newer year's diamond, and the change between them */
 .season-table { width: 100%; border-collapse: collapse; }
 .season-table th, .season-table td { padding: 0; border-bottom: 1px solid var(--rule); font-weight: 400; text-align: right; }
 .season-table tr > :first-child { text-align: left; width: 8.5em; }

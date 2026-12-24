@@ -1,7 +1,7 @@
 // The track as a ribbon with two lanes: lap A on the left, lap B on the right. Two cars a
 // tenth apart are four metres apart, less than a pixel here; lanes keep both visible.
 import { svg, markShape } from './dom.js';
-import { fitTrack, nearestPlace, pointAt, screenPoint, trackPath, turnTrack } from './track.js';
+import { cornerSpots, fitTrack, nearestPlace, pointAt, screenPoint, trackPath, turnTrack } from './track.js';
 import { END } from './lap.js';
 
 const SIDE = { a: 1, b: -1 };
@@ -14,6 +14,7 @@ export function makeTrackView({ label, cars = true, onPlace = null, canHover = (
   const ribbon = svg('path', { class: 'track-ribbon' });
   const divider = svg('path', { class: 'track-divider' });
   const bandLayer = svg('g');
+  const cornerLayer = svg('g');
   const markLayer = svg('g');
   const makeCar = (side) => {
     const text = svg('text', { class: 'car-label', 'text-anchor': 'middle', dy: '0.35em' });
@@ -22,7 +23,7 @@ export function makeTrackView({ label, cars = true, onPlace = null, canHover = (
   };
   const car = cars ? { a: makeCar('a'), b: makeCar('b') } : null;
   const root = svg('svg', { class: 'track', role: 'img', 'aria-label': label },
-    ribbon, divider, bandLayer, markLayer,
+    ribbon, divider, bandLayer, cornerLayer, markLayer,
     car && [car.a.text, car.b.text, car.a.shape, car.b.shape]);
 
   let upright = null; // the track with north up
@@ -31,6 +32,7 @@ export function makeTrackView({ label, cars = true, onPlace = null, canHover = (
   let lane = 5;
   let bands = [];
   let marks = [];
+  let corners = [];
   const places = { a: 0, b: 0 };
 
   function drawBands() {
@@ -52,6 +54,12 @@ export function makeTrackView({ label, cars = true, onPlace = null, canHover = (
         text && svg('text', { class: 'track-text', x: tx, y: ty, dy: '0.35em', 'text-anchor': 'middle' }, text),
       ].filter(Boolean);
     }));
+  }
+
+  function drawCorners() {
+    const taken = marks.filter((mark) => mark.text).map(({ s }) => screenPoint(track, view, s, -lane * 2.4 - 12));
+    cornerLayer.replaceChildren(...cornerSpots(track, view, corners, { offset: lane * 2 + 11, taken })
+      .map(({ x, y, text }) => svg('text', { class: 'track-text track-corner', x, y, dy: '0.35em', 'text-anchor': 'middle' }, text)));
   }
 
   function moveCar(side, s) {
@@ -85,6 +93,7 @@ export function makeTrackView({ label, cars = true, onPlace = null, canHover = (
     divider.setAttribute('d', line);
     drawBands();
     drawMarks();
+    drawCorners();
     moveCar('a', places.a);
     moveCar('b', places.b);
   }
@@ -128,7 +137,9 @@ export function makeTrackView({ label, cars = true, onPlace = null, canHover = (
       draw();
     },
     setBands(next) { bands = next; if (view) drawBands(); },
-    setMarks(next) { marks = next; if (view) drawMarks(); },
+    setMarks(next) { marks = next; if (view) { drawMarks(); drawCorners(); } },
+    /** Corner numbers: [{ n, letter, s }] as in the circuit file. */
+    setCorners(next) { corners = next || []; if (view) drawCorners(); },
     setNames(a, b) { car.a.text.textContent = a; car.b.text.textContent = b; },
     moveCar,
     destroy() { observer.disconnect(); },

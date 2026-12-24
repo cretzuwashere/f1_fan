@@ -1,4 +1,4 @@
-// Battery: where and how much the new cars slow down with the pedal flat, next to last year.
+// Battery: where and how much the cars slow down with the pedal flat, one year next to another.
 import { h, mark, setText, useStyle } from '../../core/dom.js';
 import { NONE, fixed, km, median, put, safeColor, ticks } from '../../core/format.js';
 import { END, fadeShare, isClean, shareStretches, worstFade } from '../../core/lap.js';
@@ -6,6 +6,7 @@ import { circuitList, lapRef, lapsOf, sameDriver } from '../../core/sessions.js'
 import { makeTrack } from '../../core/track.js';
 import { makeTrackView } from '../../core/trackview.js';
 import texts from './texts.js';
+import { pickYears, sameCircuit, yearsOf } from './years.js';
 
 const UNIT = { loss: 'km/h', time: 's' };
 const DIGITS = { loss: 0, time: 1 };
@@ -16,36 +17,44 @@ async function mount(root, ctx) {
   const [index, keypoints] = await Promise.all([
     ctx.data.index(), ctx.data.keypoints(), useStyle(new URL('./battery.css', import.meta.url)),
   ]);
-  const now = Math.max(...keypoints.sessions.map((row) => row.year));
-  const season = keypoints.sessions.filter((row) => row.year === now)
-    .sort((p, q) => String(p.date).localeCompare(String(q.date)));
-  if (!season.length) {
+  const years = yearsOf(keypoints.sessions);
+  if (!years.length) {
     root.append(h('p', { class: 'battery' }, t(texts.empty)));
     return {};
   }
-  const before = now - 1;
   const circuits = circuitList(index);
 
+  let before; // the older year
+  let now; // the newer year
+  let season = []; // the rows of the newer year, in calendar order
   let by = 'loss';
   let sort = 'size';
   let chosen = null; // circuit key, as text
   let turn = 0;
 
   const valueOf = (row) => row.fade?.[by] ?? null;
-  const oldValueOf = (row) => row.previous?.fade?.[by] ?? null;
-  const wetYears = (row) => [row.previous?.rain && before, row.rain && now].filter(Boolean);
+  const older = (row) => sameCircuit(keypoints.sessions, row, before);
+  const oldValueOf = (row) => older(row)?.fade?.[by] ?? null;
+  const wetYears = (row) => [older(row)?.rain && before, row.rain && now].filter(Boolean);
   const amount = (value) => `${fixed(value, DIGITS[by])}\u00a0${UNIT[by]}`; // never split over two lines
 
   // ---- Page ----------------------------------------------------------------------------
 
   const lead = h('p', { class: 'lead figures' });
   const basis = h('p', { class: 'basis' });
+  const honest = h('p', { class: 'honest' });
+  const pickers = Object.fromEntries([['a', texts.older], ['b', texts.newer]].map(([side, text]) => [side,
+    h('select', { 'aria-label': t(text), onchange: (event) => chooseYear(side, Number(event.target.value)) },
+      (side === 'a' ? years.slice(0, -1) : years.slice(1)).map((year) => h('option', { value: year }, String(year))))]));
+  const pair = h('div', { class: 'years', role: 'group', 'aria-label': t(texts.years) },
+    mark('a'), pickers.a, h('span', null, t(texts.against)), mark('b'), pickers.b);
   const measures = h('div', { class: 'group', role: 'group', 'aria-label': t(texts.measure) },
     ['loss', 'time'].map((key) => h('button', { type: 'button', 'data-key': key, onclick: () => choose({ by: key }) }, t(texts[key]))));
   const orders = h('div', { class: 'group', role: 'group', 'aria-label': t(texts.order) },
     [['size', texts.bySize], ['calendar', texts.byDate]].map(([key, text]) =>
       h('button', { type: 'button', 'data-key': key, onclick: () => choose({ sort: key }) }, t(text))));
   const table = h('table', { class: 'season-table' });
+  const overview = h('section', null, table);
 
   const title = h('h2', { class: 'detail-title', tabindex: '-1' });
   const figures = h('div', { class: 'pair' });
@@ -61,14 +70,18 @@ async function mount(root, ctx) {
 
   root.append(h('div', { class: 'battery' },
     h('div', { class: 'overview' },
-      h('div', { class: 'opening' }, lead, basis, h('p', { class: 'honest' }, put(t(texts.honest), { before }))),
-      h('div', { class: 'filters' }, measures, orders),
-      h('section', { 'aria-label': put(t(texts.season), { now }) }, table)),
+      h('div', { class: 'opening' }, lead, basis, honest),
+      h('div', { class: 'filters' }, years.length > 1 && pair, measures, orders),
+      overview),
     detail));
 
   // ---- Season --------------------------------------------------------------------------
 
   function drawSeason() {
+    pickers.a.value = before;
+    pickers.b.value = now;
+    setText(honest, put(t(texts.honest), { before }));
+    overview.setAttribute('aria-label', put(t(texts.season), { now }));
     // On a wet track the drivers are rarely flat out, so rain would pass for a better car.
     const both = season.filter((row) => valueOf(row) !== null && oldValueOf(row) !== null && !wetYears(row).length);
     const sentence = by === 'loss' ? texts.lead : texts.leadTime;
@@ -222,6 +235,9 @@ async function mount(root, ctx) {
   // ---- Choices -------------------------------------------------------------------------
 
   function read(params) {
+    ({ a: before, b: now } = pickYears(years, params.a, params.b));
+    season = keypoints.sessions.filter((row) => row.year === now)
+      .sort((p, q) => String(p.date).localeCompare(String(q.date)));
     by = params.by === 'time' ? 'time' : 'loss';
     sort = params.sort === 'calendar' ? 'calendar' : 'size';
     const known = season.some((row) => String(row.circuit) === params.circuit);
@@ -229,9 +245,13 @@ async function mount(root, ctx) {
     chosen = known ? params.circuit : String(biggest.circuit);
   }
 
+  function chooseYear(side, year) {
+    choose(pickYears(years, side === 'a' ? year : before, side === 'b' ? year : now, side));
+  }
+
   function choose(patch, move = false) {
     const focused = table.contains(document.activeElement);
-    ctx.setParams({ by, sort, circuit: chosen, ...patch });
+    ctx.setParams({ a: before, b: now, by, sort, circuit: chosen, ...patch });
     read(ctx.params);
     drawSeason();
     // The table was redrawn, so the focus is put back where the reader had it.
@@ -259,8 +279,8 @@ export default {
   id: 'battery',
   title: { en: 'Battery', ro: 'Baterie' },
   intro: {
-    en: 'Where the new cars slow down at full throttle.',
-    ro: 'Unde încetinesc mașinile noi cu accelerația la podea.',
+    en: 'Where the cars slow down at full throttle, one year against another.',
+    ro: 'Unde încetinesc mașinile cu accelerația la podea, un an față de altul.',
   },
   mount,
 };

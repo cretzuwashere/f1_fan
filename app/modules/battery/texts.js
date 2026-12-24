@@ -1,11 +1,11 @@
 export default {
   lead: {
-    en: 'A {now} car typically loses {x} at full throttle. A year earlier: {y}.',
-    ro: 'O mașină din {now} pierde de obicei {x} cu accelerația la podea. Cu un an înainte: {y}.',
+    en: 'A {now} car typically loses {x} at full throttle. In {before}: {y}.',
+    ro: 'O mașină din {now} pierde de obicei {x} cu accelerația la podea. În {before}: {y}.',
   },
   leadTime: {
-    en: 'A {now} car typically spends {x} of a lap losing speed at full throttle. A year earlier: {y}.',
-    ro: 'O mașină din {now} pierde viteză cu accelerația la podea timp de {x} pe tur. Cu un an înainte: {y}.',
+    en: 'A {now} car typically spends {x} of a lap losing speed at full throttle. In {before}: {y}.',
+    ro: 'O mașină din {now} pierde viteză cu accelerația la podea timp de {x} pe tur. În {before}: {y}.',
   },
   tooFew: {
     en: 'Not enough clean laps yet to set {now} against {before}.',
@@ -20,6 +20,10 @@ export default {
     ro: 'Datele publice nu au un canal pentru baterie. Aici se măsoară viteza care scade cu accelerația la podea; o provoacă și virajele rapide sau urcările, de aceea apare alături și {before}.',
   },
   season: { en: 'Season {now}', ro: 'Sezonul {now}' },
+  years: { en: 'Years', ro: 'Anii' },
+  older: { en: 'Older year', ro: 'Anul mai vechi' },
+  newer: { en: 'Newer year', ro: 'Anul mai nou' },
+  against: { en: 'v', ro: 'și' },
   measure: { en: 'Measure', ro: 'Măsura' },
   loss: { en: 'Biggest drop, km/h', ro: 'Cea mai mare scădere, km/h' },
   time: { en: 'Time per lap, s', ro: 'Timp pe tur, s' },

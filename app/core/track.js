@@ -83,6 +83,44 @@ export function trackPath(track, view, from = 0, to = END, offset = 0) {
     .join('');
 }
 
+/** Metres around which the turning of a corner is measured. */
+const BEND = 60;
+
+/** 1 where the track turns left at place s, -1 where it turns right. */
+export function turnAt(track, s) {
+  const reach = (BEND / track.length) * END;
+  const before = pointAt(track, s - reach);
+  const after = pointAt(track, s + reach);
+  // The normals point to the left; their cross product has the sign of the turn.
+  return before.nx * after.ny - before.ny * after.nx >= 0 ? 1 : -1;
+}
+
+/**
+ * Where the names of corners fit: [{ x, y, text }]. A name stands outside its corner, or inside
+ * when another text or another piece of track is there already, and is left out when both places
+ * have a text. `taken` are points that must stay free, `room` is the distance between two texts
+ * in pixels.
+ */
+export function cornerSpots(track, view, corners, { offset, room = 15, taken = [] }) {
+  const used = [...taken];
+  const spots = [];
+  const asphalt = track.x.map((x, i) => view.toScreen(x, track.y[i]));
+  const far = (from, [x, y], distance) => from.every(([ux, uy]) => Math.hypot(x - ux, y - uy) >= distance);
+  for (const { n, letter, s } of corners) {
+    const outside = -turnAt(track, s);
+    const text = `${n}${letter || ''}`;
+    const need = room + 3 * (text.length - 1);
+    const free = [outside, -outside]
+      .map((side) => screenPoint(track, view, s, side * offset))
+      .filter((spot) => far(used, spot, need));
+    if (!free.length) continue;
+    const best = free.find((spot) => far(asphalt, spot, offset * 0.7)) || free[0];
+    used.push(best);
+    spots.push({ x: best[0], y: best[1], text });
+  }
+  return spots;
+}
+
 /** The place on the track closest to a point given in metres. */
 export function nearestPlace(track, px, py) {
   let best = { distance: Infinity, s: 0 };
