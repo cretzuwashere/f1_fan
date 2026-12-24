@@ -37,19 +37,27 @@ class Client:
         self._sleep = sleep
         self._sent = deque()
 
-    def get(self, name, query):
+    def get(self, name, query, keep_empty=True, fresh=False):
         """Return the rows for ``query``, from disk when ``name`` is already there.
 
         ``name`` is the cache path without extension, e.g. ``"11230/laps"``.
         Returns ``None`` in offline mode when the answer was never downloaded.
+
+        ``keep_empty=False`` is for tables that cannot really be empty: an empty answer
+        then means "not published yet", so it is asked for again next time.
+        ``fresh=True`` is for lists that grow, such as the calendar.
         """
         path = self.cache / f"{name}.json.gz"
-        if path.exists():
+        if path.exists() and (self.offline or not fresh):
             with gzip.open(path, "rt", encoding="utf-8") as f:
-                return json.load(f)
+                rows = json.load(f)
+            if rows or keep_empty or self.offline:
+                return rows
         if self.offline:
             return None
         rows = self._fetch(query)
+        if not rows and not keep_empty:
+            return rows
         path.parent.mkdir(parents=True, exist_ok=True)
         # Write next to the target and swap, so an interrupted write is never read back.
         tmp = path.with_suffix(".tmp")

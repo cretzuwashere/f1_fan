@@ -2,8 +2,14 @@
 
 Versions follow [semantic versioning](https://semver.org). Until 1.0.0 the data format may change.
 
-## Unreleased
+## 0.1.0 - 2026-12-24
 
 - Downloader for the official qualifying lap of every driver, from OpenF1. It respects the free
   limit, keeps every answer on disk and continues after an interruption.
-- Data format and module rules, written down before the code that uses them.
+- Key points of every lap: top speed, time at full throttle, on the brake and coasting, and the
+  places where the car slows down at full throttle.
+- Every lap of a circuit, from any year, is placed on the same line, tied to the official
+  sector times. Stretches without telemetry are marked, never passed off as real.
+- `keypoints.json` and `keypoints.csv`: one line per session, next to the same circuit a year
+  earlier, for spreadsheets and automations.
+- Data for the 2025 and 2026 seasons. Baku 2025 is missing at the source for now.

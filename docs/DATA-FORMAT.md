@@ -57,7 +57,12 @@ different years comparable. Once written, the line stays the same.
 | `g` | gear |
 | `ok` | 0 where the car sent no telemetry and the values are frozen or filled in |
 | `lost` | share of the lap time without telemetry, 0 to 1 |
-| `yellow` | the driver met a yellow flag during this lap |
+| `yellow` | a yellow flag was out somewhere on the track during this lap |
+
+`sectorLines` (next to `laps`) holds the places of the two sector lines, `[s1, s2]`, or `null`
+when a session has too few laps to tell. Laps are tied to them through the official sector
+times, so at a sector line the gap between two drivers of that session is the official one.
+Between sector lines a place is good to a few metres.
 
 The arrays have the same length, about 300 samples a lap, close to 4 a second. The first
 sample is at `t = 0`, `s = 0`; the last one at the lap time and `s = 10000`. Both `t` and
@@ -92,14 +97,16 @@ track, one year apart.
     "pole": { "code": "RUS", "name": "George Russell", "team": "Mercedes", "time": 78.518 },
     "gapP2": 0.293,
     "vmax": { "code": "LAW", "speed": 329 },
+    "rain": false,
     "sample": 10,
     "fade": { "time": 5.9, "loss": 48, "sum": 96 },
     "full": 0.61, "coast": 1.2,
-    "previous": { "id": "2025-10-Q", "sample": 10, "poleDelta": 3.422, "vmaxDelta": -2,
+    "previous": { "id": "2025-10-Q", "rain": false, "sample": 10, "poleDelta": 3.422, "vmaxDelta": -2,
                   "fade": { "time": 0.4, "loss": 6, "sum": 9 }, "full": 0.70, "coast": 0.6 } } ] }
 ```
 
 `fade`, `full` and `coast` are medians over the clean laps of the top ten; `sample` says how
 many laps that was. A clean lap has `lost` below 0.05 and no yellow flag. With fewer than
 three clean laps these fields are `null`. `previous` is the same circuit one year earlier, or
-`null`. The same rows are in `data/keypoints.csv`.
+`null`. `rain` is true when it rained while the laps were set: a wet session and a dry one
+should not be compared as if they were alike. The same rows are in `data/keypoints.csv`.

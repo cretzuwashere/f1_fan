@@ -1,0 +1,47 @@
+id,year,circuit,name,date,pole_code,pole_name,pole_team,pole_time,gapP2,vmax_code,vmax_speed,rain,sample,fade_time,fade_loss,fade_sum,full,coast,previous_id,previous_rain,previous_sample,previous_poleDelta,previous_vmaxDelta,previous_fade_time,previous_fade_loss,previous_fade_sum,previous_full,previous_coast
+2026-70-Q,2026,70,Yas Marina Circuit,2026-12-05,HAD,Isack Hadjar,Red Bull Racing,83.956,0.117,GAS,334,False,10,11.32,26.5,59.5,0.612,2.52,2025-70-Q,False,10,1.749,1,0.0,0.0,0.0,0.654,1.77
+2026-150-Q,2026,150,Lusail,2026-11-28,RUS,George Russell,Mercedes,81.695,0.128,SAI,336,False,10,11.7,42.5,103.5,0.655,2.17,2025-150-Q,False,10,2.308,6,3.7,10.5,11.5,0.693,1.54
+2026-152-Q,2026,152,Las Vegas,2026-11-20,ANT,Kimi Antonelli,Mercedes,93.893,0.258,ANT,351,False,7,19.32,32,83,0.651,3.52,2025-152-Q,True,8,-14.041,13,0.0,0.0,0.0,0.46,5.43
+2026-14-Q,2026,14,Interlagos,2026-11-07,NOR,Lando Norris,McLaren,87.47,0.204,NOR,299,True,10,0.0,0.0,0.0,0.249,6.08,2025-14-Q,False,10,17.959,-39,0.0,0.0,0.0,0.585,3.1
+2026-65-Q,2026,65,Mexico City,2026-10-31,HAM,Lewis Hamilton,Ferrari,76.514,0.009,PER,352,False,8,0.64,5.5,5.5,0.413,4.53,2025-65-Q,False,10,0.928,0,0.0,0.0,0.0,0.486,3.37
+2026-9-Q,2026,9,Austin,2026-10-24,ANT,Kimi Antonelli,Mercedes,94.035,0.179,COL,345,False,10,9.0,28.0,80.0,0.536,3.85,2025-9-Q,False,10,1.525,19,0.0,0.0,0.0,0.572,2.2
+2026-61-Q,2026,61,Singapore,2026-10-10,VER,Max Verstappen,Red Bull Racing,91.373,0.054,GAS,309,False,9,0,0,0,0.47,3.47,2025-61-Q,False,10,2.215,-8,0.0,0.0,0.0,0.526,3.62
+2026-12-Q,2026,12,Kuala Lumpur,2026-10-03,VER,Max Verstappen,Red Bull Racing,95.13,0.298,GAS,323,False,10,6.18,9.5,21.0,0.538,5.22,,,,,,,,,,
+2026-144-Q,2026,144,Baku,2026-09-25,RUS,George Russell,Mercedes,102.526,0.837,RUS,331,False,2,,,,,,,,,,,,,,,
+2026-153-Q,2026,153,Madring,2026-09-12,NOR,Lando Norris,McLaren,91.824,0.011,HAM,335,False,10,5.2,38.5,48.5,0.532,2.84,,,,,,,,,,
+2026-39-Q,2026,39,Monza,2026-09-05,GAS,Pierre Gasly,Alpine,81.786,0.06,RUS,343,False,8,9.1,14.5,42.5,0.742,1.52,2025-39-Q,False,10,2.994,-14,0.2,2.0,2.0,0.746,1.08
+2026-55-Q,2026,55,Zandvoort,2026-08-22,NOR,Lando Norris,McLaren,71.163,0.102,RUS,321,True,10,3.12,13.5,21.5,0.534,3.64,2025-55-Q,False,9,2.501,-12,0.72,4,4,0.587,2.74
+2026-4-Q,2026,4,Hungaroring,2026-07-25,NOR,Lando Norris,McLaren,77.207,0.012,HAM,333,False,7,1.16,12,12,0.467,4.3,2025-4-Q,False,10,1.835,16,0.0,0.0,0.0,0.566,3.23
+2026-7-Q,2026,7,Spa-Francorchamps,2026-07-18,ANT,Kimi Antonelli,Mercedes,104.361,0.317,ANT,336,False,10,22.9,50.0,174.5,0.705,3.74,2025-7-Q,False,10,3.799,-8,4.12,11.0,23.5,0.685,3.05
+2026-2-Q,2026,2,Silverstone,2026-07-04,ANT,Kimi Antonelli,Mercedes,88.111,0.175,ANT,317,False,10,16.34,48.5,129.0,0.645,4.46,2025-2-Q,False,10,3.219,-7,6.13,15.0,36.0,0.682,2.39
+2026-19-Q,2026,19,Spielberg,2026-06-27,RUS,George Russell,Mercedes,66.113,0.236,VER,331,False,9,4.04,22,37,0.618,2.31,2025-19-Q,False,6,2.142,4,0.0,0.0,0.0,0.663,1.53
+2026-15-Q,2026,15,Catalunya,2026-06-13,RUS,George Russell,Mercedes,74.679,0.064,HAM,342,False,10,4.26,28.0,44.5,0.54,3.54,2025-15-Q,False,10,3.133,13,0.0,0.0,0.0,0.668,2.2
+2026-22-Q,2026,22,Monte Carlo,2026-06-06,ANT,Kimi Antonelli,Mercedes,72.051,0.043,ANT,289,False,9,0,0,0,0.366,6.7,2025-22-Q,False,10,2.097,-3,0.0,0.0,0.0,0.439,3.81
+2026-23-Q,2026,23,Montreal,2026-05-23,RUS,George Russell,Mercedes,72.578,0.068,LEC,333,True,9,5.65,21,37,0.585,2.6,2025-23-Q,False,10,1.679,-2,0.0,0.0,0.0,0.634,1.77
+2026-151-Q,2026,151,Miami,2026-05-02,ANT,Kimi Antonelli,Mercedes,87.798,0.166,VER,345,False,10,10.3,26.5,57.0,0.526,4.91,2025-151-Q,False,9,1.594,4,0,0,0,0.573,3.41
+2026-46-Q,2026,46,Suzuka,2026-03-28,ANT,Kimi Antonelli,Mercedes,88.778,0.298,GAS,333,False,4,15.54,50.5,124.5,0.584,5.96,2025-46-Q,False,9,1.795,7,2.35,8,13,0.672,1.14
+2026-49-Q,2026,49,Shanghai,2026-03-14,ANT,Kimi Antonelli,Mercedes,92.064,0.222,GAS,340,False,6,11.48,28.0,62.0,0.523,4.72,2025-49-Q,False,10,1.423,4,0.0,0.0,0.0,0.573,3.68
+2026-10-Q,2026,10,Melbourne,2026-03-07,RUS,George Russell,Mercedes,78.518,0.293,LAW,328,False,9,7.8,51,69,0.628,4.19,2025-10-Q,False,10,3.422,-6,0.0,0.0,0.0,0.704,1.58
+2025-70-Q,2025,70,Yas Marina Circuit,2025-12-06,VER,Max Verstappen,Red Bull Racing,82.207,0.201,TSU,333,False,10,0.0,0.0,0.0,0.654,1.77,,,,,,,,,,
+2025-150-Q,2025,150,Lusail,2025-11-29,PIA,Oscar Piastri,McLaren,79.387,0.108,VER,330,False,10,3.7,10.5,11.5,0.693,1.54,,,,,,,,,,
+2025-152-Q,2025,152,Las Vegas,2025-11-21,NOR,Lando Norris,McLaren,107.934,0.323,HAD,338,True,8,0.0,0.0,0.0,0.46,5.43,,,,,,,,,,
+2025-14-Q,2025,14,Interlagos,2025-11-08,NOR,Lando Norris,McLaren,69.511,0.174,PIA,338,False,10,0.0,0.0,0.0,0.585,3.1,,,,,,,,,,
+2025-65-Q,2025,65,Mexico City,2025-10-25,NOR,Lando Norris,McLaren,75.586,0.262,RUS,352,False,10,0.0,0.0,0.0,0.486,3.37,,,,,,,,,,
+2025-9-Q,2025,9,Austin,2025-10-18,VER,Max Verstappen,Red Bull Racing,92.51,0.291,ANT,326,False,10,0.0,0.0,0.0,0.572,2.2,,,,,,,,,,
+2025-61-Q,2025,61,Singapore,2025-10-04,RUS,George Russell,Mercedes,89.158,0.182,ANT,317,False,10,0.0,0.0,0.0,0.526,3.62,,,,,,,,,,
+2025-39-Q,2025,39,Monza,2025-09-06,VER,Max Verstappen,Red Bull Racing,78.792,0.077,BOR,357,False,10,0.2,2.0,2.0,0.746,1.08,,,,,,,,,,
+2025-55-Q,2025,55,Zandvoort,2025-08-30,PIA,Oscar Piastri,McLaren,68.662,0.012,VER,333,False,9,0.72,4,4,0.587,2.74,,,,,,,,,,
+2025-4-Q,2025,4,Hungaroring,2025-08-02,LEC,Charles Leclerc,Ferrari,75.372,0.026,RUS,317,False,10,0.0,0.0,0.0,0.566,3.23,,,,,,,,,,
+2025-7-Q,2025,7,Spa-Francorchamps,2025-07-26,NOR,Lando Norris,McLaren,100.562,0.085,LEC,344,False,10,4.12,11.0,23.5,0.685,3.05,,,,,,,,,,
+2025-2-Q,2025,2,Silverstone,2025-07-05,VER,Max Verstappen,Red Bull Racing,84.892,0.103,VER,324,False,10,6.13,15.0,36.0,0.682,2.39,,,,,,,,,,
+2025-19-Q,2025,19,Spielberg,2025-06-28,NOR,Lando Norris,McLaren,63.971,0.521,LEC,327,False,6,0.0,0.0,0.0,0.663,1.53,,,,,,,,,,
+2025-23-Q,2025,23,Montreal,2025-06-14,RUS,George Russell,Mercedes,70.899,0.16,VER,335,False,10,0.0,0.0,0.0,0.634,1.77,,,,,,,,,,
+2025-15-Q,2025,15,Catalunya,2025-05-31,PIA,Oscar Piastri,McLaren,71.546,0.209,RUS,329,False,10,0.0,0.0,0.0,0.668,2.2,,,,,,,,,,
+2025-22-Q,2025,22,Monte Carlo,2025-05-24,NOR,Lando Norris,McLaren,69.954,0.109,OCO,292,False,10,0.0,0.0,0.0,0.439,3.81,,,,,,,,,,
+2025-6-Q,2025,6,Imola,2025-05-17,PIA,Oscar Piastri,McLaren,74.67,0.034,GAS,334,False,9,0,0,0,0.683,2.52,,,,,,,,,,
+2025-151-Q,2025,151,Miami,2025-05-03,VER,Max Verstappen,Red Bull Racing,86.204,0.065,ANT,341,False,9,0,0,0,0.573,3.41,,,,,,,,,,
+2025-149-Q,2025,149,Jeddah,2025-04-19,VER,Max Verstappen,Red Bull Racing,87.294,0.01,VER,338,False,10,0.2,4.0,4.0,0.727,2.03,,,,,,,,,,
+2025-63-Q,2025,63,Sakhir,2025-04-12,PIA,Oscar Piastri,McLaren,89.841,0.168,LEC,321,False,10,0.0,0.0,0.0,0.602,3.06,,,,,,,,,,
+2025-46-Q,2025,46,Suzuka,2025-04-05,VER,Max Verstappen,Red Bull Racing,86.983,0.012,LEC,326,False,9,2.35,8,13,0.672,1.14,,,,,,,,,,
+2025-49-Q,2025,49,Shanghai,2025-03-22,PIA,Oscar Piastri,McLaren,90.641,0.082,VER,336,False,10,0.0,0.0,0.0,0.573,3.68,,,,,,,,,,
+2025-10-Q,2025,10,Melbourne,2025-03-15,NOR,Lando Norris,McLaren,75.096,0.084,VER,334,False,10,0.0,0.0,0.0,0.704,1.58,,,,,,,,,,

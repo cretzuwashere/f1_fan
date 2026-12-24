@@ -6,10 +6,12 @@ everybody else. A download stopped halfway is therefore already useful.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 # Per-session tables that every later step needs.
 TABLES = ("session_result", "laps", "drivers", "stints", "weather", "race_control")
+# These always have rows once a session is over. The others may rightly be empty.
+NEVER_EMPTY = ("session_result", "laps", "drivers")
 
 # Seconds kept before and after the lap, so its two ends can be interpolated.
 PADDING = 1.5
@@ -17,13 +19,18 @@ PADDING = 1.5
 TIERS = ((1, 2), (3, 10), (11, 99))
 
 
-def qualifying_sessions(client, year):
-    rows = client.get(f"sessions/{year}-qualifying", f"sessions?year={year}&session_name=Qualifying")
-    return [row for row in rows or [] if not row.get("is_cancelled")]
+def qualifying_sessions(client, year, now=None):
+    """Sessions that took place. The calendar changes during a season, so it is asked for anew."""
+    now = now or datetime.now(timezone.utc)
+    rows = client.get(f"sessions/{year}-qualifying", f"sessions?year={year}&session_name=Qualifying", fresh=True)
+    return [r for r in rows or [] if not r.get("is_cancelled") and datetime.fromisoformat(r["date_end"]) < now]
 
 
 def tables(client, session_key):
-    return {t: client.get(f"{session_key}/{t}", f"{t}?session_key={session_key}") or [] for t in TABLES}
+    return {
+        t: client.get(f"{session_key}/{t}", f"{t}?session_key={session_key}", keep_empty=t not in NEVER_EMPTY) or []
+        for t in TABLES
+    }
 
 
 def official_time(result):
@@ -42,7 +49,8 @@ def official_laps(raw):
     chosen = []
     for result in raw["session_result"]:
         target = official_time(result)
-        if not target or not result.get("position"):
+        # The position can be missing, or a text such as "RT" for a car that retired.
+        if not target or not isinstance(result.get("position"), int):
             continue
         own = [
             lap
