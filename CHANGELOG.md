@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). Until 1.0.0 the data format may change.
 
+## 0.7.0 - 2026-12-24
+
+- Fun facts: 237 kinds, worked out of the data, for a race, a weekend session, a season, two races
+  next to each other, a driver, a team, a track, or everything since 1950. Five lights show how
+  rare a fact is. Where data is missing, the fact is missing too.
+
 ## 0.6.1 - 2026-12-24
 
 - Track temperatures that the source got wrong are left out: lost readings that said 0 degrees, and

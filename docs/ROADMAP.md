@@ -10,6 +10,7 @@ One module at a time. Each one ships when it works, with its own version.
 - **Compare**: two sessions or two drivers, of any two years.
 - **Season**: title fight, team mates, pit crews, "What if".
 - **Battery**: where the cars slow down with the pedal flat, any two years.
+- **Fun facts**: about a race, a season, a comparison, a driver, a team, a track.
 
 ## Next, in the order that seems most useful
 
@@ -28,5 +29,5 @@ One module at a time. Each one ships when it works, with its own version.
 | [Jolpica](https://github.com/jolpica/jolpica-f1) | results and standings since 1950 | free, no telemetry |
 | [FastF1](https://github.com/theOehrly/Fast-F1) | official timing feed | since October 2026 it needs an F1TV Access account |
 
-The app depends on OpenF1 only, so nobody needs an account to use it. FastF1 can become an
+The app needs only OpenF1 and Jolpica, so nobody needs an account to use it. FastF1 can become an
 optional source for people who have F1TV.

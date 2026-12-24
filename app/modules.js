@@ -6,4 +6,5 @@ export default [
   () => import('./modules/compare/index.js'),
   () => import('./modules/season/index.js'),
   () => import('./modules/battery/index.js'),
+  () => import('./modules/facts/index.js'),
 ];

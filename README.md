@@ -19,6 +19,7 @@ them instantly, on a phone too.
 | **Compare** | Two sessions or two drivers, of any two years: what changed, the biggest difference first |
 | **Season** | The title fight, team mates, pit crews, and the standings under other points systems |
 | **Battery** | Where the 2026 cars slow down at full throttle, next to any other year |
+| **Fun facts** | What nobody asked, but every fan wants to know: of a race, a season, a comparison, or since 1950 |
 | **Data** (`f1fan/`, `tools/`) | Download, check and pack the data; key points for your own scripts |
 
 More are on the way, one at a time: see the [roadmap](docs/ROADMAP.md).
@@ -38,6 +39,7 @@ Then open http://localhost:8137.
 ```
 python -m f1fan weekends --years 2026
 node tools/build-timing.mjs
+node app/core/facts/make-usual.mjs
 ```
 
 brings laps, tyres, pit stops, flags and results of every session, about ten minutes a season.
