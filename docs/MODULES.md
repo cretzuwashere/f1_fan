@@ -40,12 +40,16 @@ others keep working.
 
 | Member | Use |
 |---|---|
-| `ctx.data` | `index()`, `session(id)`, `circuit(key)`, `keypoints()`: promises, each file loaded once |
+| `ctx.data` | `index()`, `session(id)`, `circuit(key)`, `keypoints()`: promises, each file loaded once; and all of [TIMING-FORMAT.md](TIMING-FORMAT.md) |
 | `ctx.params` | the choices in the address, as an object of strings |
 | `ctx.setParams(patch)` | changes the address without remounting, so every view can be shared as a link |
 | `ctx.link(id, params)` | the address of another module: the only way modules refer to each other |
 | `ctx.t(texts)` | picks the language from `{ en, ro }` |
 | `ctx.lang` | `'en'` or `'ro'` |
 
-Numbers in the interface come from `data/`. A module may compute a view of them, but a
-definition used twice (what counts as a fade, say) belongs in the Python package, with a test.
+Numbers in the interface come from `data/` or from a session loaded by the reader. A module may
+compute a view of them (`model.js`, no drawing in it, with tests), but a definition used twice
+(what counts as a fade or as a clean lap, say) belongs in `app/core` or in the Python package.
+
+Charts use `app/core/plot.js`, signs for tyres, flags and teams `app/core/marks.js`. A page that
+needs a session shows `openSession` from `app/core/gate.js`, which offers to load it.

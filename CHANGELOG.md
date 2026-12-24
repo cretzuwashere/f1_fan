@@ -2,6 +2,32 @@
 
 Versions follow [semantic versioning](https://semver.org). Until 1.0.0 the data format may change.
 
+## 0.6.0 - 2026-12-24
+
+- Compare: two sessions or two drivers, of any two years. The biggest change comes first, in
+  words, and a short note says when a comparison is not fair (rain, other tyres, safety car).
+- Season: the title fight round by round, results, team mates, pit crews, two seasons side by
+  side, and "What if" with the points systems of other times. Smaller pages back to 1950.
+
+## 0.5.0 - 2026-12-24
+
+- Duel: any lap of any session since 2023, race laps included, in about a second.
+- Corner numbers on the map and on the charts.
+- Battery: choose the two years.
+- Baku 2025 qualifying is in. The source has no laps for it, so they were found in the telemetry
+  by the moments the cars crossed the line; all 19 are within 0.07 s of the official time.
+- Two laps that stood up to 3 s beside their true place are fixed.
+
+## 0.4.0 - 2026-12-24
+
+- Sessions: every season since 1950, with a button that loads a session, a weekend or a whole
+  season straight from the source and keeps it on the device.
+- All 480 sessions of 2023 to 2026 are already here: practice, sprint, qualifying, race, testing.
+- Race: replay any session lap by lap, with order, gaps, tyres, pit stops, flags, passes,
+  penalties, weather, pace, championship and team radio.
+- Holes of the source stay visible as holes: Miami 2025 has no laps 2 to 25, the time standing
+  still in the pits exists only since Austin 2024.
+
 ## 0.3.2 - 2026-12-24
 
 - After an update of the site, the app no longer mixes new lists with old laps kept by the
