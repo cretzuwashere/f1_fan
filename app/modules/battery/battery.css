@@ -1,0 +1,79 @@
+.battery {
+  padding: 26px var(--side) 40px; display: grid; gap: 32px 48px; align-items: start;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+.overview { display: grid; gap: 22px; min-width: 0; }
+
+.opening { display: grid; gap: 8px; }
+.lead { font-size: clamp(22px, 2.3vw, 31px); line-height: 1.22; font-weight: 600; max-width: 30em; font-variant-numeric: normal; text-wrap: balance; }
+.basis { color: var(--soft); font-size: 14px; }
+.honest { max-width: 74ch; margin-top: 6px; padding-left: 12px; border-left: 3px solid var(--text); }
+
+.filters { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+
+/* Season: last year's circle, this year's diamond, and the change between them */
+.season-table { width: 100%; border-collapse: collapse; }
+.season-table th, .season-table td { padding: 0; border-bottom: 1px solid var(--rule); font-weight: 400; text-align: right; }
+.season-table tr > :first-child { text-align: left; width: 8.5em; }
+.season-table thead th { color: var(--soft); font-size: 14px; height: 32px; white-space: nowrap; }
+.season-table .mark { width: 12px; height: 12px; vertical-align: -1px; }
+.season-table td.figures { width: 4.4em; font-size: 16px; }
+.season-table tr > :last-child { padding-right: 10px; }
+.season-table th[scope="col"]:not(:first-child) { width: 4.6em; }
+.season-table .none { color: var(--soft); font: 13px var(--body); }
+.season-table tbody tr { cursor: pointer; }
+.season-table tbody tr:hover { background: var(--raised); }
+.season-table tbody button {
+  width: 100%; min-height: 40px; padding: 0 0 0 10px; border: 0; border-left: 4px solid transparent;
+  background: none; text-align: left; cursor: pointer;
+}
+.season-table small { display: block; padding: 0 0 6px 13px; color: var(--soft); font-size: 12px; }
+.season-table .is-chosen { background: var(--raised); }
+.season-table .is-chosen button { border-left-color: var(--text); font-weight: 600; }
+.season-table .plot-cell { padding: 0 12px; }
+
+.scale, .range { position: relative; height: 40px; }
+.scale { height: 20px; }
+.scale span { position: absolute; transform: translateX(-50%); color: var(--soft); font-size: 12px; }
+.range i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule); }
+.range b { position: absolute; top: 19px; height: 2px; background: var(--soft); }
+.range .point { position: absolute; top: 14px; width: 12px; height: 12px; margin-left: -6px; display: grid; }
+.range .mark { stroke: var(--bg); stroke-width: 1.5; }
+
+/* One circuit */
+.detail { display: grid; gap: 12px; scroll-margin-top: 12px; }
+.detail.is-loading { opacity: 0.45; }
+.detail-title { font-size: 26px; }
+.detail-title:focus { outline: none; }
+.pair { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; }
+.pair p { display: flex; align-items: baseline; gap: 7px; }
+.pair .mark { align-self: center; }
+.pair strong { font-size: 24px; }
+.map { height: clamp(260px, 42vh, 420px); }
+.here { min-height: 1.5em; font-weight: 600; }
+.duel-link { justify-self: start; display: inline-flex; align-items: center; text-decoration: none; }
+
+.drivers { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.drivers caption { text-align: left; font: 600 16px/1.3 var(--figures); padding-bottom: 6px; }
+.drivers caption .unit { margin-left: 10px; }
+.drivers th, .drivers td { padding: 0 0 0 14px; height: 38px; text-align: right; font-weight: 400; border-top: 1px solid var(--rule); }
+.drivers tr > :first-child { padding: 0; text-align: left; }
+.drivers thead th { color: var(--soft); font-size: 14px; white-space: nowrap; border: 0; }
+.drivers thead td { border: 0; }
+.drivers thead .mark { width: 12px; height: 12px; vertical-align: -1px; }
+.drivers small { display: block; padding-left: 11px; color: var(--soft); font-size: 12px; }
+.drivers a { display: inline-flex; align-items: center; min-height: 38px; padding-left: 10px; }
+
+@media (max-width: 900px) {
+  .battery { grid-template-columns: minmax(0, 1fr); }
+  .map { height: clamp(220px, calc(100vw / var(--ratio, 1.5) + 20px), 44vh); }
+}
+@media (max-width: 480px) {
+  .battery { padding-top: 18px; }
+  .filters .group { width: 100%; }
+  .filters .group button { flex: 1; padding: 0 6px; font-size: 14px; }
+  .season-table tr > :first-child { width: 7.6em; }
+  .season-table tbody button { padding-left: 6px; font-size: 14px; }
+  .season-table .plot-cell { padding: 0 8px; }
+  .season-table td.figures, .season-table th[scope="col"]:not(:first-child) { width: 3.7em; }
+}

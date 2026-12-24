@@ -11,6 +11,7 @@ them instantly, on a phone too.
 | Module | What it does |
 |---|---|
 | **Duel** | Two laps, from any driver and either year, race as ghosts on the same track |
+| **Battery** | Shows where the 2026 cars slow down at full throttle, next to 2025 |
 | **Data** (`f1fan/`) | Downloads the official qualifying lap of every driver and extracts its key points |
 
 More are on the way, one at a time: see the [roadmap](docs/ROADMAP.md).

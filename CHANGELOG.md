@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org). Until 1.0.0 the data format may change.
 
+## 0.3.0 - 2026-12-24
+
+- Battery: where the 2026 cars slow down with the pedal flat, circuit by circuit and driver by
+  driver, next to 2025. Wet sessions are marked and left out of the season figure.
+
 ## 0.2.0 - 2026-12-24
 
 - The app: a static page in Romanian and English that opens any lap at once.
