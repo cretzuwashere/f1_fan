@@ -7,7 +7,9 @@ export function makeData(base = document.baseURI) {
 
   function load(path) {
     if (!files.has(path)) {
-      const request = fetch(new URL(path, base)).then((answer) => {
+      // "no-cache" still uses the browser's copy, but asks first whether it is current. Without
+      // it, a new index can meet old laps for ten minutes after every update of the site.
+      const request = fetch(new URL(path, base), { cache: 'no-cache' }).then((answer) => {
         if (!answer.ok) throw new MissingData(path);
         return answer.json();
       }).catch((error) => {

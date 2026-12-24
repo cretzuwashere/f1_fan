@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org). Until 1.0.0 the data format may change.
 
+## 0.3.2 - 2026-12-24
+
+- After an update of the site, the app no longer mixes new lists with old laps kept by the
+  browser.
+
 ## 0.3.1 - 2026-12-24
 
 - The app is online: https://cretzuwashere.github.io/f1_fan/
