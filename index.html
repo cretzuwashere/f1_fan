@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F1 Fan</title>
+  <meta name="description" content="Two Formula 1 laps on one track, any driver, any year. Unofficial fan project.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#14171a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314171a'/%3E%3Ccircle cx='5' cy='8' r='3' fill='%23ee6c2c'/%3E%3Cpath d='M11 4.5L14.5 8L11 11.5L7.5 8Z' fill='%232f9bf0'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app/style.css">
+  <link rel="preload" as="fetch" href="data/index.json" crossorigin>
+  <link rel="modulepreload" href="app/core/lap.js">
+  <link rel="modulepreload" href="app/core/track.js">
+  <link rel="modulepreload" href="app/core/trackview.js">
+  <link rel="modulepreload" href="app/core/sessions.js">
+  <link rel="modulepreload" href="app/core/format.js">
+  <script type="module" src="app/main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="name" href="#/">F1 Fan</a>
+    <nav id="menu"></nav>
+    <div id="languages" role="group"></div>
+  </header>
+  <main id="page"></main>
+  <footer id="footer"></footer>
+  <noscript>F1 Fan needs JavaScript. / F1 Fan are nevoie de JavaScript.</noscript>
+</body>
+</html>

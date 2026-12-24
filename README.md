@@ -10,13 +10,22 @@ them instantly, on a phone too.
 
 | Module | What it does |
 |---|---|
+| **Duel** | Two laps, from any driver and either year, race as ghosts on the same track |
 | **Data** (`f1fan/`) | Downloads the official qualifying lap of every driver and extracts its key points |
 
 More are on the way, one at a time: see the [roadmap](docs/ROADMAP.md).
 
 ## Run it
 
-You need Python 3.11 or newer. There is nothing to install.
+You need Python 3.11 or newer. There is nothing to install, and the data is already here.
+
+```
+python -m http.server 8137
+```
+
+Then open http://localhost:8137.
+
+## Refresh the data
 
 ```
 python -m f1fan fetch --years 2025 2026

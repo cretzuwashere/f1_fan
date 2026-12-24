@@ -1,0 +1,8 @@
+{
+  "name": "f1-fan",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

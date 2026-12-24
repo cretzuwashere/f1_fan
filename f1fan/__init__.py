@@ -1,3 +1,3 @@
 """F1 Fan: turns public Formula 1 telemetry into small files that load instantly."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

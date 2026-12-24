@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). Until 1.0.0 the data format may change.
 
+## 0.2.0 - 2026-12-24
+
+- The app: a static page in Romanian and English that opens any lap at once.
+- Duel: two laps from any driver and either year race each other as ghosts on the same track,
+  with the gap, speed, gears and pedals. Every view has its own link.
+
 ## 0.1.0 - 2026-12-24
 
 - Downloader for the official qualifying lap of every driver, from OpenF1. It respects the free
