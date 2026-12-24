@@ -6,6 +6,8 @@ and any year without waiting for downloads, and see what the numbers cannot say 
 The heavy work is done once, ahead of time. Telemetry becomes small files, and the app opens
 them instantly, on a phone too.
 
+**Open it: https://cretzuwashere.github.io/f1_fan/**
+
 ## Modules
 
 | Module | What it does |
@@ -16,7 +18,7 @@ them instantly, on a phone too.
 
 More are on the way, one at a time: see the [roadmap](docs/ROADMAP.md).
 
-## Run it
+## Run it on your computer
 
 You need Python 3.11 or newer. There is nothing to install, and the data is already here.
 
