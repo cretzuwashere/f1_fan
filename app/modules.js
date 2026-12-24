@@ -3,5 +3,6 @@ export default [
   () => import('./modules/library/index.js'),
   () => import('./modules/race/index.js'),
   () => import('./modules/duel/index.js'),
+  () => import('./modules/season/index.js'),
   () => import('./modules/battery/index.js'),
 ];
