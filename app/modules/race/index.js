@@ -202,8 +202,13 @@ async function mount(root, ctx) {
     const links = shown.filter((part) => part.id).map((part) => h('button', { type: 'button', class: 'plain', onclick: () => part.scrollIntoView({ behavior: 'smooth' }) }, t(texts.jump[part.id.replace('race-', '')])));
     if (links.length > 1) shown.splice(hasLaps ? 2 : 0, 0, h('nav', { class: 'jump', 'aria-label': t(texts.onThisPage) }, links));
     if (timing.source !== 'openf1') shown.push(h('p', { class: 'note' }, t(hasLaps ? texts.oldRace : texts.veryOldRace)));
+    if (timing.filled) shown.push(h('p', { class: 'note' }, filledWords(timing.filled)));
     body.replaceChildren(...shown);
   }
+
+  const filledWords = (filled) => put(t(texts.filled), {
+    list: Object.entries(filled).filter(([, n]) => n).map(([what, n]) => put(t(texts.filledWith[what]), { n })).join(', '),
+  });
 
   function duelTail(page, race, n) {
     const [a, b] = [...page.chosen];

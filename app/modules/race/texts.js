@@ -262,6 +262,12 @@ export default {
   gridHead: { en: 'Grid', ro: 'Grilă' },
   timeHead: { en: 'Time', ro: 'Timp' },
   pitLane: { en: 'pits', ro: 'boxe' },
+  filled: { en: 'OpenF1 lost a part of this race. Filled in from Jolpica: {list}.', ro: 'OpenF1 a pierdut o parte din această cursă. Completat din Jolpica: {list}.' },
+  filledWith: {
+    laps: { en: 'laps ({n}, without sectors and speed)', ro: 'tururi ({n}, fără sectoare și viteză)' },
+    times: { en: 'lap times ({n})', ro: 'timpi pe tur ({n})' },
+    pits: { en: 'times in the pit lane ({n})', ro: 'durate la boxe ({n})' },
+  },
   oldRace: { en: 'Races before 2023 have less data: no tyres, flags, sectors or radio. Lap times: Jolpica.', ro: 'Cursele dinainte de 2023 au mai puține date: fără cauciucuri, steaguri, sectoare sau radio. Timpii pe tur: Jolpica.' },
   veryOldRace: { en: 'For this race only the result is known, no lap times. Source: Jolpica.', ro: 'Pentru cursa aceasta se știe doar rezultatul, nu și timpii pe tur. Sursa: Jolpica.' },
   nothingKnown: { en: 'The source has no laps for this session.', ro: 'Sursa nu are tururi pentru această sesiune.' },

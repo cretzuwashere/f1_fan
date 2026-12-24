@@ -58,9 +58,10 @@ export function buildTiming({ session, meeting, round = null, rows }) {
   if (race) placeCars(cars, total);
 
   const visits = race ? own('pit') : [];
+  const lanes = race ? own('lanes') : [];
   for (const car of cars) {
     const sets = own('stints').filter((s) => s.driver_number === car.num);
-    car.pits = race ? pitVisits(car, visits, since, flags) : [];
+    car.pits = race ? pitVisits(car, visits, lanes, since, flags) : [];
     car.stints = race ? raceStints(car, tyreRows(sets)) : stintsFrom(car, tyreRows(sets));
     car.fl = car.laps.map((lap, i) => lapFlags(car, i, { race, flags, deleted }));
   }
@@ -92,7 +93,8 @@ export function buildTiming({ session, meeting, round = null, rows }) {
     }),
   };
   out.has = whatThereIs(out, control);
-  return out;
+  const filled = whatWasFilled(lapRows, cars);
+  return filled ? { ...out, filled } : out;
 }
 
 // Numbers and moments
@@ -386,7 +388,7 @@ function flagOut(f, leader, said) {
     if (at < 0) return 1;
     // A safety car can stay out after the winner has finished, until the last car is home.
     if ((leader.ends.at(-1) ?? Infinity) <= at) return leader.laps.at(-1).n;
-    // The message has a number too. It can be one off, so it only fills the holes (Miami 2025).
+    // The message has a number too. It can be one off, so it only fills the holes.
     return leader.laps[lapAt(leader, at)]?.n ?? said(at) ?? null;
   };
   const out = { kind: f.kind, from: tenth(f.from), to: tenth(f.to), lap0: lap(f.from), lap1: lap(f.to), sector: f.sector };
@@ -450,19 +452,28 @@ function messagesOut(control, cars, since) {
 
 // Tyres and pit stops
 
-function pitVisits(car, visits, since, flags) {
+/** The two sources agree within a second on when a car entered the pit lane; OpenF1 was once 67 s off. */
+const SAME_ENTRY = 3000;
+
+/** `lanes` are the visits of the second source, for races with holes only (fill.js). */
+function pitVisits(car, visits, lanes, since, flags) {
+  const said = (lap) => lanes.find((l) => l.driver_number === car.num && l.lap_number === lap);
   const list = byDate(visits.filter((v) => v.driver_number === car.num)).map((v) => {
     const lane = known(v.lane_duration ?? v.pit_duration);
     // The source notes the moment the car leaves the pit lane.
     const out = since(v.date);
     // The moment is right even where the number of the lap is not (Melbourne 2026: 18 instead of 25).
     const lap = car.laps[lapAt(car, out)];
-    return { lap: lap?.out ? lap.n - 1 : v.lap_number, lane, stop: known(v.stop_duration), at: lane === null ? null : out - lane * 1000, out };
+    const visit = { lap: lap?.out ? lap.n - 1 : v.lap_number, lane, stop: known(v.stop_duration), at: lane === null ? null : out - lane * 1000, out };
+    const other = since(said(visit.lap)?.date);
+    if (other !== null && visit.at !== null && Math.abs(visit.at - other) > SAME_ENTRY) visit.at = other;
+    return visit;
   });
   // Some races have no list of visits at all, but every lap out of the pits had one before it.
   for (const lap of car.laps) {
     if (!lap.out || lap.n < 2 || list.some((v) => v.lap === lap.n - 1)) continue;
-    list.push({ lap: lap.n - 1, lane: null, stop: null, at: null, out: lap.at });
+    const other = said(lap.n - 1);
+    list.push({ lap: lap.n - 1, lane: other?.lane_duration ?? null, stop: null, at: since(other?.date), out: lap.at, filled: Boolean(other) });
   }
   for (const v of list) v.red = flags.some((f) => f.kind === 'RED' && f.from < v.out && f.to > (v.at ?? v.out));
   return list.sort((a, b) => a.lap - b.lap);
@@ -709,6 +720,14 @@ function overtakesOut(rows, cars, since, flags) {
     } else if (unknown(by, on, lap)) kept.set(i, event);
   });
   return [...kept.values()].sort((a, b) => a.at - b.at);
+}
+
+/** How much came from the second source: whole laps, times of laps that were there, visits to the pits. */
+function whatWasFilled(lapRows, cars) {
+  const laps = lapRows.filter((l) => l.filled === 'lap').length;
+  const times = lapRows.filter((l) => l.filled === 'time').length;
+  const pits = cars.reduce((sum, car) => sum + car.pits.filter((p) => p.filled).length, 0);
+  return laps + times + pits ? { laps, times, pits } : null;
 }
 
 function whatThereIs(out, control) {

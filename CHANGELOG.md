@@ -2,6 +2,17 @@
 
 Versions follow [semantic versioning](https://semver.org). Until 1.0.0 the data format may change.
 
+## 0.9.0 - 2026-12-24
+
+- The holes of OpenF1 are filled from Jolpica in 36 races: 461 lost laps, 53 lap times, the time in the
+  pit lane of 225 visits. Miami 2025 is whole again, the first six Grands Prix of 2023 have their pit
+  stops. The Race page says what was filled in.
+- Compared first, where both sources have data: 1,127 pit stops agree within 0.1 s, and the laps of
+  five whole races to the thousandth, except lap 1, which OpenF1 counts a few tenths longer, and the
+  wrong rows named below.
+- Wrong until now, and put right: "lap 1" of Miami 2025 was lap 24 or 25; one lap of Zandvoort 2026
+  held two; Tsunoda never led Suzuka 2024; red flag visits of Melbourne 2023 counted as tyre stops.
+
 ## 0.8.0 - 2026-12-24
 
 - Telemetry of every qualifying since 2023: 93 sessions, 1,872 laps, 92 poles equal to Jolpica in

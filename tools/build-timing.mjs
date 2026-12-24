@@ -1,12 +1,14 @@
 // node tools/build-timing.mjs [--years 2025 2026]
 // Turns the downloaded OpenF1 rows (python -m f1fan weekends) into data/timing, data/calendar.json
-// and data/seasons. Same input, same bytes; only files that changed are written.
+// and data/seasons. Holes are filled from Jolpica (tools/fetch-jolpica.mjs). Same input, same bytes; only files that changed are written.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
+import { fillRows } from '../app/core/fill.js';
 import { buildSeason, buildYear } from '../app/core/seasons.js';
 import { buildTiming } from '../app/core/timing.js';
+import { HOLES } from './holes.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, '.cache', 'openf1');
@@ -17,6 +19,18 @@ const TABLES = [
 
 const raw = (path) => join(CACHE, `${path}.json.gz`);
 const read = (path) => JSON.parse(gunzipSync(readFileSync(raw(path))));
+
+/** The tables of the second source for a race that has holes. Without them the holes would come back unseen. */
+function filler(year, round) {
+  const race = `${year}/${round}`;
+  if (!HOLES[race]) return null;
+  const file = join(ROOT, '.cache', 'jolpica', `${year}-${round}.json.gz`);
+  const kept = existsSync(file) ? JSON.parse(gunzipSync(readFileSync(file))) : {};
+  const wanted = ['results', ...HOLES[race]];
+  if (wanted.every((table) => kept[table])) return Object.fromEntries(wanted.map((table) => [table, kept[table]]));
+  console.error(`${race} has holes; first run: node tools/fetch-jolpica.mjs`);
+  process.exit(1);
+}
 
 const counts = { files: 0, written: 0, bytes: 0 };
 function write(path, content) {
@@ -56,7 +70,8 @@ for (const year of years) {
       const meeting = meetings.find((m) => m.meeting_key === key);
       for (const { key: id, type } of held) {
         const session = sessions.find((s) => String(s.session_key) === id);
-        const timing = buildTiming({ session, meeting, round, rows });
+        const tables = type === 'R' ? filler(year, round) : null;
+        const timing = buildTiming({ session, meeting, round, rows: tables ? fillRows(rows, session, tables) : rows });
         if (!timing.drivers.length) { console.log(`${year} ${meeting.circuit_short_name} ${type}: the source has nothing`); continue; }
         write(`timing/${id}.json`, timing);
         if (['R', 'S', 'Q', 'SQ'].includes(type)) forSeason.push(timing);

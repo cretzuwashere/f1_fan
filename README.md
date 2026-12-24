@@ -38,6 +38,7 @@ Then open http://localhost:8137.
 
 ```
 python -m f1fan weekends --years 2026
+node tools/fetch-jolpica.mjs   # laps and pit stops that OpenF1 lost, for the races in tools/holes.mjs
 node tools/build-timing.mjs
 node app/core/facts/make-usual.mjs
 ```

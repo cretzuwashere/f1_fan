@@ -240,12 +240,13 @@ test('load: practice does not ask for grids, overtakes and championships', async
 
 test('load: every table that the timing is made of is asked for', () => {
   const SKIPPED = ['overtakes', 'championship_drivers', 'championship_teams']; // read, but empty outside races
+  const SECOND = 'lanes'; // from Jolpica, only for the races in tools/holes.mjs (app/core/fill.js)
   for (const [type, name] of [['R', 'Race'], ['S', 'Sprint'], ['Q', 'Qualifying'], ['SQ', 'Sprint Qualifying'], ['FP1', 'Practice 1'], ['T', 'Day 1']]) {
     const read = new Set();
     const rows = new Proxy({}, { get: (_, table) => { read.add(table); return []; } });
     buildTiming({ session: raw(9, name, START), meeting: MEETINGS[1], round: 1, rows });
     const race = type === 'R' || type === 'S';
-    for (const table of read) assert.ok(tablesOf([type]).includes(table) || (!race && SKIPPED.includes(table)), `${type} needs ${table}`);
+    for (const table of read) assert.ok(tablesOf([type]).includes(table) || table === SECOND || (!race && SKIPPED.includes(table)), `${type} needs ${table}`);
   }
 });
 

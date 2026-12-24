@@ -60,7 +60,7 @@ function findPenalties(cars) {
   const rest = (car) => (car.whole && known(car.d.time) ? car.d.time - car.driven : null);
   const all = cars.map(rest).filter(known);
   const usual = middle(all);
-  // Miami 2025: half of the laps are missing for everybody, so the sums mean nothing.
+  // With laps missing for everybody the sums mean nothing.
   if (all.length < 3 || Math.abs(usual) > 2) return;
   for (const car of cars) {
     const more = rest(car) === null ? null : rest(car) - usual;
@@ -76,7 +76,9 @@ const JUMPY = 5;
 /** Everything the makers of facts about one session may ask for. */
 export function readSession(timing, { history = null, season = null, circuit = null, calendar = null } = {}) {
   const race = timing.type === 'R' || timing.type === 'S';
-  const has = (...what) => what.every((one) => timing.has.includes(one));
+  // Laps that were filled in from Jolpica have neither sectors nor speed: "the fastest of the race" may be among them.
+  const partly = timing.filled?.laps ? ['sectors', 'trap'] : [];
+  const has = (...what) => what.every((one) => timing.has.includes(one) && !partly.includes(one));
   const cars = timing.drivers.filter((d) => d.status !== 'dns').map(readCar);
   const H = readHistory(history);
   const place = placeOf(timing, H, trackId);

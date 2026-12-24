@@ -148,7 +148,7 @@ function roundOut(race) {
   const code = (test) => race.drivers.find(test)?.code ?? null;
   const count = (kind) => (has('flags') ? race.flags.filter((f) => f.kind === kind && !f.start).length : null);
   const led = race.drivers.map((d) => d.lap.pos.filter((pos) => pos === 1).length).filter((n) => n);
-  // With places missing for much of the race (Miami 2025) a count would be too low.
+  // With places missing for much of the race a count would be too low.
   const whole = led.reduce((a, b) => a + b, 0) >= race.laps * 0.9;
   const rained = race.weather.rain.some((v, i) => v > 0 && race.weather.at[i] >= 0 && race.weather.at[i] <= lastMoment(race));
   // At Spa 2025 the rain was over before the start, but the track was wet.

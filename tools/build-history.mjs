@@ -15,7 +15,7 @@ const POLES = {
   '1951-4': 'fangio', '1953-8': 'fangio', '1955-1': 'gonzalez', '1956-2': 'fangio', '1957-5': 'moss',
 };
 
-const jolpica = makeJolpica({ headers: { 'User-Agent': 'f1-fan (non-commercial fan project)' } });
+const jolpica = makeJolpica({ headers: { 'User-Agent': 'race-history-reader (non-commercial)' } });
 const kept = process.argv.includes('--fresh') ? null : await readFile(FILE, 'utf8').then(JSON.parse, () => null);
 
 const races = new Map();

@@ -89,8 +89,15 @@ a time in Q1 who missed Q2 or Q3 is not `dns`; `q` shows which part has no time.
 `best` is the fastest lap that was not deleted. Outside races it is the official one, and `best.lap`
 is `null` when the source lost that lap. `lap` holds one array per quantity, all of the
 same length, one entry per lap. A lap the source lost has no entry, so find a lap by its `n`, not by its
-index. Among the races Miami 2025 lacks laps 2 to 24 of all cars and lap 25 of nine, Lusail 2026 lap 22
-of eight cars, Monza 2023 the last lap of seven.
+index.
+
+**`filled`** is there only when something came from Jolpica, for the races in `tools/holes.mjs`:
+`{ "laps": 446, "times": 0, "pits": 0 }`. `laps` counts laps that OpenF1 lost altogether; they have a time, a
+start, a place and a gap, but `null` for sectors and speed. `times` counts laps that only lacked their
+time, `pits` the visits that lacked `lane` and `at` (`at` is then good to a second, and `stop` stays `null`).
+A lap time of OpenF1 is replaced only when it belongs to another lap or holds two of them; such a row
+is moved to its lap (Miami 2025: "lap 1" was lap 24 or 25). See `app/core/fill.js`. Sessions the app
+loads by itself are not filled.
 
 | Array | Meaning |
 |---|---|
@@ -131,7 +138,7 @@ the car entered the pit lane. `kind` says what the visit was; **only `tyres` bel
 `flags` are periods, not messages: `YELLOW`, `DOUBLE`, `SC`, `VSC`, `RED`. `sector` is the
 marshal sector of a yellow, `null` for the whole track. `lap0` and `lap1` are the laps the leader was
 on: 1 for a period from before the start, the last lap for one that outlasted the winner. Where
-the source lost his laps (Miami 2025) they are the numbers in the messages. They are `null` outside
+the source lost his laps they are the numbers in the messages. They are `null` outside
 races. A period still open ends with the session; flags that were over before `t0` or came after the
 last lap are left out.
 
@@ -188,8 +195,7 @@ statistics do. `stops` holds the ten fastest of the year. `tyres` counts the lap
 - `margin` can be a text such as `"+1 LAP"`. `rain` is `true` when it rained or somebody drove on
   intermediates or wets.
 - `null` means that the source does not have it. `leaders` and `overtakes` are `null` when the places are
-  unknown on more than a tenth of the laps (Miami 2025, where the feed lost laps 2 to 25; `led` lacks
-  those laps too).
+  unknown on more than a tenth of the laps (none in 2023 to 2026 any more; `led` would lack those laps too).
 
 ## `data/history.json`: every Grand Prix since 1950
 
