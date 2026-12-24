@@ -16,6 +16,15 @@ const raw = (path) => {
   return fs.existsSync(url) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(url))) : null;
 };
 
+/** The laps of a session: a file of its own, or the rows of its whole weekend (as in f1fan/fetch.py). */
+const meetings = {};
+function lapTable({ year, openf1 }) {
+  const own = raw(`${openf1}/laps`);
+  if (own) return own;
+  meetings[year] ??= new Map((raw(`sessions/${year}`) || []).map((one) => [one.session_key, one.meeting_key]));
+  return (raw(`weekends/${meetings[year].get(openf1)}/laps`) || []).filter((row) => row.session_key === openf1);
+}
+
 const ARRAYS = ['t', 's', 'v', 'th', 'br', 'g', 'ok'];
 const at = (list, share) => [...list].sort((p, q) => p - q)[Math.min(list.length - 1, Math.floor(list.length * share))];
 
@@ -46,7 +55,7 @@ for (const [key, about] of Object.entries(index.circuits)) {
     .sort((p, q) => q.date.localeCompare(p.date));
   for (const entry of sessions) {
     const file = json(entry.file);
-    const table = raw(`${entry.openf1}/laps`) || [];
+    const table = lapTable(entry);
     const laps = file.laps.flatMap((lap) => {
       const row = table.find((one) => one.driver_number === lap.driver && one.lap_number === lap.lap);
       const [car, location] = ['car_data', 'location'].map((name) => raw(`${entry.openf1}/${name}-${lap.driver}-${lap.lap}`));
@@ -55,7 +64,7 @@ for (const [key, about] of Object.entries(index.circuits)) {
       return [{ lap, rows: { car, location }, official: { start: row.date_start, time: row.lap_duration, sectors } }];
     });
     totals.skipped += file.laps.length - laps.length;
-    if (!laps.length) continue;
+    if (!laps.length) { console.log(`${entry.id.padEnd(12)} no raw rows, not compared`); continue; }
     totals.sessions += 1;
 
     const aside = file.mapShift;

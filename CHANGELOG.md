@@ -2,6 +2,14 @@
 
 Versions follow [semantic versioning](https://semver.org). Until 1.0.0 the data format may change.
 
+## 0.8.0 - 2026-12-24
+
+- Telemetry of every qualifying since 2023: 93 sessions, 1,872 laps, 92 poles equal to Jolpica in
+  driver and time (for Miami 2025 Jolpica has no time). Duel opens these laps at once.
+- Battery reaches back to 2023. The usual worst loss at full throttle is 0 km/h in 2023, 2024 and
+  2025, and 28 km/h in 2026 (median of the dry qualifyings of each year).
+- The map of Suzuka 2023 and 2024, which the source draws up to 30 m away, is moved into place.
+
 ## 0.7.0 - 2026-12-24
 
 - Fun facts: 237 kinds, worked out of the data, for a race, a weekend session, a season, two races
