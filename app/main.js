@@ -31,6 +31,7 @@ const WORDS = {
   retry: { en: 'Try again', ro: 'Încearcă din nou' },
   menu: { en: 'Pages', ro: 'Pagini' },
   language: { en: 'Language', ro: 'Limba' },
+  and: { en: ' and ', ro: ' și ' },
   unofficial: {
     en: 'Unofficial fan project, not associated with Formula 1. Data from ',
     ro: 'Proiect neoficial, făcut de un fan, fără legătură cu Formula 1. Date de la ',
@@ -66,7 +67,8 @@ function drawFrame(active) {
   }, code.toUpperCase())));
   footer.replaceChildren(
     t(WORDS.unofficial),
-    h('a', { href: 'https://openf1.org', rel: 'noopener' }, 'OpenF1'), ', ',
+    h('a', { href: 'https://openf1.org', rel: 'noopener' }, 'OpenF1'), t(WORDS.and),
+    h('a', { href: 'https://github.com/jolpica/jolpica-f1', rel: 'noopener' }, 'Jolpica'), ', ',
     h('a', { href: 'https://creativecommons.org/licenses/by-nc-sa/4.0/', rel: 'noopener license' }, 'CC BY-NC-SA 4.0'), '.',
   );
 }

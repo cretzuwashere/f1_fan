@@ -53,7 +53,8 @@ button, select, summary, label { touch-action: manipulation; }
   display: flex; align-items: center; font: 700 17px/1 var(--figures);
   text-decoration: none; white-space: nowrap;
 }
-#menu { display: flex; gap: 4px; }
+/* Seven pages do not fit on a phone: the menu slides, the page does not get wider. */
+#menu { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 #menu a {
   display: flex; align-items: center; min-height: 48px; padding: 0 12px;
   color: var(--soft); text-decoration: none; border-bottom: 3px solid transparent;
