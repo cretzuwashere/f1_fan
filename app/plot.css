@@ -1,0 +1,24 @@
+/* Charts (app/core/plot.js) and signs (app/core/marks.js) shared by all pages. */
+.plot-box { position: relative; min-width: 0; }
+.plot-box:focus-visible { outline-offset: 4px; }
+.plot-image { display: block; width: 100%; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+.plot-grid { stroke: var(--rule); }
+.plot-tick { fill: var(--soft); font: 12px var(--figures); font-variant-numeric: tabular-nums; }
+.plot-cursor { stroke: var(--text); stroke-width: 1; stroke-opacity: 0.7; pointer-events: none; }
+.plot-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.plot-line.is-back { stroke: var(--edge); stroke-width: 1.2; stroke-opacity: 0.45; }
+.plot-name { fill: var(--text); font: 600 12px var(--figures); }
+.plot-label {
+  position: absolute; z-index: 3; max-width: 320px; padding: 8px 10px; pointer-events: none;
+  background: var(--raised); border: 1px solid var(--edge); border-radius: 3px;
+  font: 13px/1.4 var(--figures); font-variant-numeric: tabular-nums;
+}
+.plot-label[hidden] { display: none; }
+
+.flag-band { fill-opacity: 0.16; }
+.flag-VSC { fill-opacity: 0.09; }
+.flag-name { fill: var(--soft); font: 600 11px var(--figures); }
+
+.tyre { width: 18px; height: 18px; vertical-align: -0.28em; flex: none; }
+.tyre text { fill: var(--text); font: 700 10px var(--figures); }
+.who { white-space: nowrap; font-family: var(--figures); font-weight: 600; }
