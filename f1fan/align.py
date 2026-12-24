@@ -25,6 +25,7 @@ that stays the same for a circuit from year to year.
 
 from __future__ import annotations
 
+import json
 from bisect import bisect_left, bisect_right
 from math import hypot
 from statistics import median
@@ -64,10 +65,10 @@ MIN_MAP_OFFSET = 12.0
 # Locations this close (in seconds) to the start and the finish set the clock of the lap.
 CLOCK_WINDOW = 1.4
 CLOCK_SEARCH = 150.0
-# One car in about a hundred is off by a whole second (Norris, Yas Marina 2026: 0.9 s). A
+# One car in about a hundred is off by a whole second or more (Stroll, Lusail 2025: 1.5 s). A
 # shift above the first limit is believed only when start and finish agree on it.
 USUAL_SHIFT = 0.35
-MAX_SHIFT = 1.4
+MAX_SHIFT = 1.7
 SAME_SHIFT = 0.15
 
 
@@ -104,6 +105,12 @@ class Line:
         if best is None or best[2] > MAX_OFFLINE:
             return None
         return best[1] - self.ahead, best[2]
+
+
+def load_line(path):
+    """The line of a circuit file, see ``data/circuits`` in the documentation."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return Line(data["x"], data["y"], data["length"])
 
 
 def clean_locations(rows):

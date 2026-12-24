@@ -24,12 +24,25 @@ Sessions are sorted by date, newest first. The id is `<year>-<circuit key>-Q`.
 
 ```json
 { "key": 10, "name": "Melbourne", "country": "Australia", "length": 5278,
-  "x": [0, 11, 23], "y": [0, -4, -9] }
+  "x": [0, 11, 23], "y": [0, -4, -9],
+  "corners": [ { "n": 1, "letter": "", "s": 654 } ],
+  "pitLoss": { "normal": 20.71, "sc": 13.43, "vsc": 14.27 } }
 ```
 
 A closed reference line of equally spaced points, in metres, y pointing up. Every lap at
 this circuit, from any year, is measured along this one line. That is what makes laps from
 different years comparable. Once written, the line stays the same.
+
+`country` is the country whose Grand Prix it is, as the source has it. Kuala Lumpur (12) says
+Bahrain: the Bahrain Grand Prix of 2026 was driven in Malaysia.
+
+`corners` are the official corner numbers in driving order; `s` is the place on the line, 0 to
+10000, and `letter` is there for corners such as 12A. `pitLoss` is what a pit stop costs, in
+seconds: in a normal race, behind the safety car, under a virtual one. Both come from
+[MultiViewer](https://multiviewer.app) (`python -m f1fan corners`, one question for each
+circuit), which FastF1 uses too. They are missing where that source has no map: Kuala Lumpur
+and Madring. Checked against 168 places where the cars really are slow (under 200 km/h): the
+nearest number is typically 13 m away, 90 % are within 26 m, the worst is 55 m.
 
 ## `data/sessions/<id>.json`: the laps
 
@@ -64,9 +77,35 @@ when a session has too few laps to tell. Laps are tied to them through the offic
 times, so at a sector line the gap between two drivers of that session is the official one.
 Between sector lines a place is good to a few metres.
 
+`mapOffset` (next to `laps`) is there only when the source drew the whole track further on than
+in the newest session of the circuit: by so many metres its locations read ahead. The places in
+the file are already corrected. Other sessions of the same weekend need the same correction.
+
+`mapShift` (next to `laps`) is there only when the source drew the whole track beside its place
+in the reference line: `[dx, dy]` in metres, to be added to its locations (x, y) before anything
+else. Suzuka 2023 and 2024 have `[-9.0, 30.0]`. The places in the file are already corrected.
+
+`trackChanged` (next to `laps`) is there only when the cars of that year drove beside the
+reference line: a list of stretches `[s0, s1]`. The track was another one there, so times and
+places inside such a stretch cannot be compared with other years.
+
 The arrays have the same length, about 300 samples a lap, close to 4 a second. The first
 sample is at `t = 0`, `s = 0`; the last one at the lap time and `s = 10000`. Both `t` and
 `s` only grow. Fields that the source does not have are `null`.
+
+### Laps found without a lap table (`derived`)
+
+For qualifying in Baku 2025 OpenF1 has the results and the telemetry but no laps. There each
+lap was found from the moments the car crossed the finish line: the lap is the pair of
+neighbouring crossings, in the right part of qualifying, that lie as far apart as the official
+time says. Such a lap has `"derived": true` (the field is absent otherwise), its `sectors` are
+`null` and so is `sectorLines` of the session. `time` is the official time.
+
+A lap counts as found only within 0.1 s of the official time, and when every other lap of that
+part of qualifying is at least 0.1 s further away; a driver without a clear lap is left out.
+In Baku all 19 drivers with a time were clear: 0.002 to 0.068 s off, the next best lap 0.18 s
+or more. On 938 laps with a known time the same measurement is typically 0.02 s off.
+If OpenF1 publishes the table one day, the next `fetch` and `build` use it instead.
 
 ### Key points (`key`)
 

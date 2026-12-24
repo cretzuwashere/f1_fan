@@ -7,7 +7,7 @@ id,year,circuit,name,date,pole_code,pole_name,pole_team,pole_time,gapP2,vmax_cod
 2026-9-Q,2026,9,Austin,2026-10-24,ANT,Kimi Antonelli,Mercedes,94.035,0.179,COL,345,False,10,9.0,28.0,80.0,0.536,3.85,2025-9-Q,False,10,1.525,18,0.0,0.0,0.0,0.572,2.2
 2026-61-Q,2026,61,Singapore,2026-10-10,VER,Max Verstappen,Red Bull Racing,91.373,0.054,GAS,309,False,9,0,0,0,0.47,3.47,2025-61-Q,False,10,2.215,-8,0.0,0.0,0.0,0.526,3.62
 2026-12-Q,2026,12,Kuala Lumpur,2026-10-03,VER,Max Verstappen,Red Bull Racing,95.13,0.298,BOT,328,False,10,6.18,9.5,21.0,0.538,5.22,,,,,,,,,,
-2026-144-Q,2026,144,Baku,2026-09-25,RUS,George Russell,Mercedes,102.526,0.837,RUS,331,False,2,,,,,,,,,,,,,,,
+2026-144-Q,2026,144,Baku,2026-09-25,RUS,George Russell,Mercedes,102.526,0.837,RUS,331,False,2,,,,,,2025-144-Q,True,8,1.409,-11,0.0,0.0,0.0,0.601,3.44
 2026-153-Q,2026,153,Madring,2026-09-12,NOR,Lando Norris,McLaren,91.824,0.011,BOR,337,False,10,5.2,38.5,48.5,0.532,2.84,,,,,,,,,,
 2026-39-Q,2026,39,Monza,2026-09-05,GAS,Pierre Gasly,Alpine,81.786,0.06,RUS,343,False,8,9.1,14.5,42.5,0.742,1.52,2025-39-Q,False,10,2.994,-14,0.2,2.0,2.0,0.746,1.08
 2026-55-Q,2026,55,Zandvoort,2026-08-22,NOR,Lando Norris,McLaren,71.163,0.102,GAS,335,True,10,3.12,13.5,21.5,0.534,3.64,2025-55-Q,False,9,2.501,1,0.72,4,4,0.587,2.74
@@ -29,6 +29,7 @@ id,year,circuit,name,date,pole_code,pole_name,pole_team,pole_time,gapP2,vmax_cod
 2025-65-Q,2025,65,Mexico City,2025-10-25,NOR,Lando Norris,McLaren,75.586,0.262,RUS,352,False,10,0.0,0.0,0.0,0.486,3.37,,,,,,,,,,
 2025-9-Q,2025,9,Austin,2025-10-18,VER,Max Verstappen,Red Bull Racing,92.51,0.291,HUL,327,False,10,0.0,0.0,0.0,0.572,2.2,,,,,,,,,,
 2025-61-Q,2025,61,Singapore,2025-10-04,RUS,George Russell,Mercedes,89.158,0.182,ANT,317,False,10,0.0,0.0,0.0,0.526,3.62,,,,,,,,,,
+2025-144-Q,2025,144,Baku,2025-09-20,VER,Max Verstappen,Red Bull Racing,101.117,0.478,LAW,342,True,8,0.0,0.0,0.0,0.601,3.44,,,,,,,,,,
 2025-39-Q,2025,39,Monza,2025-09-06,VER,Max Verstappen,Red Bull Racing,78.792,0.077,BOR,357,False,10,0.2,2.0,2.0,0.746,1.08,,,,,,,,,,
 2025-55-Q,2025,55,Zandvoort,2025-08-30,PIA,Oscar Piastri,McLaren,68.662,0.012,HUL,334,False,9,0.72,4,4,0.587,2.74,,,,,,,,,,
 2025-4-Q,2025,4,Hungaroring,2025-08-02,LEC,Charles Leclerc,Ferrari,75.372,0.026,ALB,323,False,10,0.0,0.0,0.0,0.566,3.23,,,,,,,,,,

@@ -28,8 +28,9 @@ class OpenF1Error(RuntimeError):
 
 
 class Client:
-    def __init__(self, cache_dir, offline=False, opener=None, clock=time.monotonic, sleep=time.sleep):
+    def __init__(self, cache_dir, offline=False, opener=None, clock=time.monotonic, sleep=time.sleep, base=BASE):
         self.cache = Path(cache_dir)
+        self.base = base
         self.offline = offline
         self.requests = 0
         self._open = opener or urllib.request.urlopen
@@ -83,7 +84,7 @@ class Client:
         self._sent.append(self._clock())
 
     def _fetch(self, query):
-        request = urllib.request.Request(BASE + query, headers={"User-Agent": USER_AGENT})
+        request = urllib.request.Request(self.base + query, headers={"User-Agent": USER_AGENT})
         problem = None
         for attempt in range(5):
             self._wait_for_slot()

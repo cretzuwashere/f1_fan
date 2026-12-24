@@ -136,6 +136,13 @@ def test_a_late_or_early_clock_is_found(shift):
     assert clock_error(shift) == pytest.approx(shift, abs=0.02)
 
 
+def test_a_clock_a_second_and_a_half_off_is_believed_when_both_ends_agree():
+    """Stroll, Lusail 2025: 1.50 and 1.52 s."""
+    assert clock_error(1.55) == pytest.approx(1.55, abs=0.05)
+    assert clock_error(1.55, spoil=0.4) == 0.0
+    assert clock_error(1.9) == 0.0
+
+
 def test_a_jump_of_the_locations_at_one_end_does_not_move_the_clock():
     assert clock_error(0.0, spoil=0.9) == pytest.approx(0.0, abs=0.02)
     assert clock_error(0.05, spoil=0.4) == pytest.approx(0.05, abs=0.02)

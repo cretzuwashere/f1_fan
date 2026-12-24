@@ -21,7 +21,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from statistics import median
 
-from . import align, fetch, keypoints
+from . import align, corners, derive, fetch, keypoints, tracks
+from .align import load_line
 
 SCHEMA = 1
 SOURCE = "OpenF1 (https://openf1.org), CC BY-NC-SA 4.0"
@@ -294,11 +295,6 @@ def local_date(session):
 # ---- circuits ----------------------------------------------------------------------------
 
 
-def load_line(path):
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return align.Line(data["x"], data["y"], data["length"])
-
-
 def choose_line(laps):
     """The reference line from the lap whose locations have the smallest hole.
 
@@ -323,22 +319,46 @@ def choose_line(laps):
     return None
 
 
+def add_extras(path, fields):
+    """Put corners and pit stop losses into a circuit file. The line in it is never touched."""
+    if fields:
+        write_json(path, json.loads(path.read_text(encoding="utf-8")) | fields)
+
+
 def place_sessions(sessions, line, log):
-    """Place all laps of a circuit (newest session first) and level out changes of the feed's map."""
-    base = None
+    """Place all laps of a circuit (newest session first) and level out changes of the feed's map.
+
+    Returns how far ahead the locations of every session read, in metres. A change of the
+    track itself cannot be levelled out, so corners that moved are reported.
+    """
+    base, offsets = None, []
     for laps in sessions:
+        shift = tracks.map_shift(laps[0], line)
+        if shift:
+            log(f"the map of {laps[0]['start'].year} is moved by {shift[0]:+} and {shift[1]:+} m, corrected")
         for lap in laps:
+            if shift:
+                # Cleaned first: (0, 0) means "unknown" and must not be moved to a real place.
+                known = align.clean_locations(lap["locations"])
+                lap["locations"] = [(t, x + shift[0], y + shift[1]) for t, x, y in known]
+                lap["mapShift"] = shift
             lap["placed"] = place(lap, line)
         turns = [_corners(lap) for lap in laps if lap["placed"]]
         if base is None:
             base = turns
+            offsets.append(0.0)
             continue
         ahead = align.map_offset(turns, base)
+        offsets.append(ahead)
+        for spot, move in tracks.moved_corners(turns, base):
+            if abs(move - ahead) >= tracks.MOVED:
+                log(f"{laps[0]['start'].year}: the corner at {spot:.0f} m is {move - ahead:+.0f} m off its newest place")
         if ahead:
             log(f"locations of {laps[0]['start'].year} read {ahead:.0f} m ahead, corrected")
             moved = align.Line(line.x, line.y, line.length, ahead)
             for lap in laps:
                 lap["placed"] = place(lap, moved)
+    return offsets
 
 
 def _corners(lap):
@@ -410,7 +430,7 @@ def raw_laps(client, session, raw):
     return laps
 
 
-def session_file(session, raw, laps, line):
+def session_file(session, raw, laps, line, ahead=0.0):
     drivers = {d["driver_number"]: d for d in raw["drivers"]}
     results = {r["driver_number"]: r for r in raw["session_result"]}
     flags = flag_periods(raw["race_control"])
@@ -440,6 +460,7 @@ def session_file(session, raw, laps, line):
                 "lap": row["lap_number"],
                 "time": lap["time"],
                 "sectors": [row.get(f"duration_sector_{i}") for i in (1, 2, 3)],
+                **({"derived": True} if row.get("derived") else {}),
                 "compound": compound,
                 "tyreAge": age,
                 "yellow": lap["yellow"],
@@ -449,6 +470,7 @@ def session_file(session, raw, laps, line):
             }
         )
     official = [lap for _, lap in fetch.official_laps(raw)]
+    changed = tracks.beside_the_line(laps, line)
     return {
         "schema": SCHEMA,
         "id": session_id(session),
@@ -457,6 +479,9 @@ def session_file(session, raw, laps, line):
         "date": local_date(session),
         "weather": session_weather(raw["weather"], official),
         "sectorLines": lines,
+        **({"mapOffset": round(ahead, 1)} if ahead else {}),
+        **({"mapShift": list(laps[0]["mapShift"])} if laps and "mapShift" in laps[0] else {}),
+        **({"trackChanged": changed} if changed else {}),
         "laps": entries,
     }
 
@@ -494,30 +519,40 @@ def build(client, years, out, log=print):
 
     circuits, listed, rows = {}, [], []
     for circuit in sorted({s["circuit_key"] for s in sessions}):
-        ready = []
+        path = out / "circuits" / f"{circuit}.json"
+        line = load_line(path) if path.exists() else None
+        ready, unlisted = [], []
         for session in (s for s in sessions if s["circuit_key"] == circuit):
-            raw = fetch.tables(client, session["session_key"])
+            raw = fetch.tables(client, session["session_key"], session.get("meeting_key"))
             laps = raw_laps(client, session, raw)
             if laps:
                 ready.append((session, raw, laps))
-        if not ready:
-            continue
+            elif not raw["laps"]:
+                unlisted.append((session, raw))
 
-        path = out / "circuits" / f"{circuit}.json"
-        name, country = ready[0][0]["circuit_short_name"], ready[0][0]["country_name"]
-        if path.exists():
-            line = load_line(path)
-        else:
+        if line is None and ready:
+            name, country = ready[0][0]["circuit_short_name"], ready[0][0]["country_name"]
             line = choose_line([lap for _, _, laps in ready for lap in laps])
             if line is None:
                 log(f"{name}: no lap with a complete set of locations yet, skipped")
                 continue
             about = {"key": circuit, "name": name, "country": country, "length": round(line.length)}
             write_json(path, {**about, "x": line.x, "y": line.y})
+        # Laps can only be derived once the finish line is known.
+        for session, raw in unlisted:
+            raw = derive.with_laps(client, session["session_key"], raw, line)
+            laps = raw_laps(client, session, raw)
+            if laps:
+                ready.append((session, raw, laps))
+        if not ready:
+            continue
+        ready.sort(key=lambda item: item[0]["date_start"], reverse=True)
+        name, country = ready[0][0]["circuit_short_name"], ready[0][0]["country_name"]
+        add_extras(path, corners.extras(corners.cached(client, circuit), line))
 
-        place_sessions([laps for _, _, laps in ready], line, lambda text: log(f"{name}: {text}"))
-        for session, raw, laps in ready:
-            data = session_file(session, raw, laps, line)
+        offsets = place_sessions([laps for _, _, laps in ready], line, lambda text: log(f"{name}: {text}"))
+        for (session, raw, laps), ahead in zip(ready, offsets):
+            data = session_file(session, raw, laps, line, ahead)
             if not data["laps"]:
                 continue
             file = f"sessions/{data['id']}.json"
@@ -530,6 +565,8 @@ def build(client, years, out, log=print):
             listed.append((session["date_start"], entry))
             rows.append((session["date_start"], keypoints.session_row(data, name, pole, gap)))
             log(f"{data['id']} {name}: {len(data['laps'])} laps")
+            for s0, s1 in data.get("trackChanged", []):
+                log(f"{data['id']} {name}: the cars ran beside the line from {s0} to {s1}")
 
     listed.sort(key=lambda item: item[0], reverse=True)
     rows.sort(key=lambda item: item[0], reverse=True)

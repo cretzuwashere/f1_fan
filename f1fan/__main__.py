@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from datetime import date
 from pathlib import Path
 
 from .openf1 import Client, OpenF1Error
 
+# OpenF1 has data since 2023.
+YEARS = list(range(2023, date.today().year + 1))
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -20,11 +24,16 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
 
     get = commands.add_parser("fetch", help="download qualifying laps (can be stopped and resumed)")
-    get.add_argument("--years", type=int, nargs="+", default=[2025, 2026])
+    get.add_argument("--years", type=int, nargs="+", default=YEARS)
     get.add_argument("--top", type=int, default=99, help="only the first N drivers of each session")
 
+    week = commands.add_parser("weekends", help="download timing, tyres, pit stops and flags of every session")
+    week.add_argument("--years", type=int, nargs="+", default=YEARS)
+
+    commands.add_parser("corners", help="download corner numbers, once for every circuit in data/")
+
     make = commands.add_parser("build", help="turn the downloaded laps into data/ (works offline)")
-    make.add_argument("--years", type=int, nargs="+", default=[2025, 2026])
+    make.add_argument("--years", type=int, nargs="+", default=YEARS)
     make.add_argument("--out", type=Path, default=ROOT / "data")
 
     args = parser.parse_args(argv)
@@ -32,7 +41,19 @@ def main(argv=None):
         if args.command == "fetch":
             from .fetch import fetch
 
-            fetch(Client(args.cache), args.years, args.top)
+            fetch(Client(args.cache), args.years, args.top, circuits=ROOT / "data" / "circuits")
+        elif args.command == "weekends":
+            from .fetch import fetch_weekends
+
+            fetch_weekends(Client(args.cache), args.years)
+        elif args.command == "corners":
+            from .corners import BASE, fetch_corners
+
+            index = json.loads((ROOT / "data" / "index.json").read_text(encoding="utf-8"))
+            newest = {}
+            for session in index["sessions"]:
+                newest[session["circuit"]] = max(session["year"], newest.get(session["circuit"], 0))
+            fetch_corners(Client(args.cache, base=BASE), newest)
         else:
             from .build import build
 

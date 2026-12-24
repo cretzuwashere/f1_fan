@@ -218,6 +218,11 @@ def test_command_line_builds_offline(built, tmp_path):
     assert (tmp_path / "d" / "sessions" / "2026-10-Q.json").exists()
 
 
+def test_all_years_since_2023_by_default(built, tmp_path):
+    assert main(["--cache", str(built / "cache"), "build", "--out", str(tmp_path / "d")]) == 0
+    assert files(tmp_path / "d") == files(built / "data")
+
+
 def flag(minute, name, scope="Sector", sector=3):
     when = YEARS[2026] + timedelta(minutes=minute)
     return {"date": when.isoformat(), "flag": name, "scope": scope, "sector": sector}
@@ -374,3 +379,26 @@ def test_sector_times_that_make_no_sense_are_ignored():
 
     assert moments(25.0, 30.0) == (25.0, 55.0)
     assert moments(None, 30.0) is None and moments(25.0, None) is None and moments(50.0, 40.0) is None
+
+
+def test_a_shifted_map_is_corrected_and_its_offset_written(tmp_path):
+    """The feed draws the whole track of 2025 some 20 m further on (Shanghai)."""
+
+    class Ahead:
+        length = CIRCUIT.length
+        at = staticmethod(lambda distance: CIRCUIT.at(distance + 20))
+
+    cache, out = tmp_path / "cache", tmp_path / "data"
+    for year in YEARS:
+        synth.store(cache, f"sessions/{year}-qualifying", [session(year)])
+        fill(cache, year)
+    for d in range(1, 5):
+        drive = synth.Drive(CIRCUIT, lambda share, d=d: (1 - 0.01 * d) * synth.wavy(share))
+        drive.circuit = Ahead
+        start = YEARS[2025] + timedelta(minutes=10 * d)
+        synth.store(cache, f"{KEYS[2025]}/location-{d}-7", synth.location_rows(drive, start))
+    run(cache, out)
+    old, new = (json.loads((out / f"sessions/{year}-10-Q.json").read_text()) for year in (2025, 2026))
+    assert old["mapOffset"] == pytest.approx(20, abs=3) and "mapOffset" not in new
+    place = lambda data: at(data["laps"][0], 40)
+    assert place(old) == pytest.approx(place(new), abs=15)
