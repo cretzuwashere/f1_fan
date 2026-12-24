@@ -215,7 +215,11 @@ async function mount(root, ctx) {
   function weatherWords(timing, end) {
     const weather = weatherSummary(timing, end);
     if (!weather) return null;
-    return [weather.rain > 0.5 ? t(texts.rainMost) : weather.rain > 0 ? t(texts.rainSome) : t(texts.dry), put(t(texts.airTrack), { a: fixed(weather.air), b: fixed(weather.track) })].join(', ');
+    // A broken sensor leaves no value at all (São Paulo 2026).
+    return [
+      weather.rain > 0.5 ? t(texts.rainMost) : weather.rain > 0 ? t(texts.rainSome) : t(texts.dry),
+      weather.air !== null && put(t(texts.airNow), { n: fixed(weather.air) }), weather.track !== null && put(t(texts.trackNow), { n: fixed(weather.track) }),
+    ].filter(Boolean).join(', ');
   }
 
   /** The race in two or three sentences. */

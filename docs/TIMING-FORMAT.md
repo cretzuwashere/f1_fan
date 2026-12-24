@@ -88,7 +88,9 @@ a time in Q1 who missed Q2 or Q3 is not `dns`; `q` shows which part has no time.
 
 `best` is the fastest lap that was not deleted. Outside races it is the official one, and `best.lap`
 is `null` when the source lost that lap. `lap` holds one array per quantity, all of the
-same length, one entry per lap:
+same length, one entry per lap. A lap the source lost has no entry, so find a lap by its `n`, not by its
+index. Among the races Miami 2025 lacks laps 2 to 24 of all cars and lap 25 of nine, Lusail 2026 lap 22
+of eight cars, Monza 2023 the last lap of seven.
 
 | Array | Meaning |
 |---|---|
@@ -132,6 +134,9 @@ on: 1 for a period from before the start, the last lap for one that outlasted th
 the source lost his laps (Miami 2025) they are the numbers in the messages. They are `null` outside
 races. A period still open ends with the session; flags that were over before `t0` or came after the
 last lap are left out.
+
+`weather.track` is `null` for a single reading the source lost (it says 0), and for a whole session when
+the sensor kept jumping by 6 degrees and more (São Paulo 2026: second practice, qualifying, race).
 
 An `SC` with `"start": true` was not called for an incident: the cars followed the safety car to a
 start, after a red flag or from lap 1 of a wet race. The source has no message for it, so its end is

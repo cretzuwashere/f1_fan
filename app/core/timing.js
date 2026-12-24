@@ -658,9 +658,21 @@ function teamsOut(cars, champ) {
 function weatherOut(rows, since) {
   const column = (field) => rows.map((r) => known(r[field]));
   return {
-    at: rows.map((r) => tenth(since(r.date))), air: column('air_temperature'), track: column('track_temperature'),
+    at: rows.map((r) => tenth(since(r.date))), air: column('air_temperature'), track: asphalt(column('track_temperature')),
     hum: column('humidity'), wind: column('wind_speed'), rain: column('rainfall'),
   };
+}
+
+/**
+ * The track temperature. A lost reading is 0 or below, between two of 47 degrees. A sensor that keeps
+ * jumping by 6 degrees or more from one minute to the next (São Paulo 2026: 23, 36, 23, 34) is not
+ * believed at all; anywhere else, rain and clouds included, that happens three times at most.
+ */
+function asphalt(readings) {
+  const warm = readings.map((v) => (v > 0 ? v : null));
+  const there = warm.filter((v) => v !== null);
+  const jumps = there.filter((v, i) => i > 0 && Math.abs(v - there[i - 1]) >= 6).length;
+  return jumps < 5 ? warm : warm.map(() => null);
 }
 
 /** The feed of places comes up to this long after the line, in ms. */

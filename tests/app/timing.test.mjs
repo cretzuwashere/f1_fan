@@ -512,6 +512,13 @@ test('weather and radio in seconds after the start', () => {
   assert.deepEqual(t.radio, [{ at: 100, lap: 2, num: 2, url: 'https://example.org/a.mp3' }]);
 });
 
+test('a track temperature that cannot be is null, and so are all from a sensor that keeps jumping', () => {
+  const track = (...values) => build({ ...two(), weather: values.map((v, i) => ({ session_key: 100, date: when(i * 60), air_temperature: 26, track_temperature: v })) }).weather.track;
+  assert.deepEqual(track(47.7, 46.6, 0, 47.3, -16.5, 47.6), [47.7, 46.6, null, 47.3, null, 47.6]);
+  assert.deepEqual(track(50, 43, 36, 30, 29.5), [50, 43, 36, 30, 29.5]);
+  assert.deepEqual(track(23, 36, 23, 34, 20, 36), [null, null, null, null, null, null]);
+});
+
 test('"has" lists only what is there', () => {
   assert.deepEqual(build(two()).has, ['laps', 'trap', 'positions']);
   // Messages without a flag say that there was none.

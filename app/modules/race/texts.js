@@ -37,7 +37,6 @@ export default {
   rainMost: { en: 'rain', ro: 'ploaie' },
   rainSome: { en: 'some rain', ro: 'ploaie pe alocuri' },
   dry: { en: 'dry', ro: 'fără ploaie' },
-  airTrack: { en: 'air {a}°, track {b}°', ro: 'aer {a}°, pistă {b}°' },
   rains: { en: 'rain', ro: 'plouă' },
   airNow: { en: 'air {n}°', ro: 'aer {n}°' },
   trackNow: { en: 'track {n}°', ro: 'pistă {n}°' },

@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org). Until 1.0.0 the data format may change.
 
+## 0.6.1 - 2026-12-24
+
+- Track temperatures that the source got wrong are left out: lost readings that said 0 degrees, and
+  three sessions of São Paulo 2026 in which the sensor jumped between two levels.
+
 ## 0.6.0 - 2026-12-24
 
 - Compare: two sessions or two drivers, of any two years. The biggest change comes first, in
